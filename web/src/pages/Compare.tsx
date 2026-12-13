@@ -14,6 +14,7 @@ const ROWS: Array<[string, (d: DriverSeason) => ReactNode]> = [
   ['Average finish', (d) => fmt(d.avg_finish)],
   ['   vs car', (d) => <Delta v={d.d_finish} />],
   ['Points (as awarded)', (d) => d.points],
+  ['Average grid (penalties included)', (d) => fmt(d.avg_grid)],
   ['Points per race', (d) => fmt(d.points_per_race)],
   ['   vs car, per race', (d) => <Delta v={d.d_points_per_race} />],
   ['   vs car, season', (d) => <Delta v={d.d_points} digits={0} />],

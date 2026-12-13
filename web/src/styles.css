@@ -9,6 +9,7 @@
   --axis: #c2c2c2;
   --border: rgba(11, 11, 11, 0.1);
   --pos: #13a39c;
+  --brand: #e10600;
   --neg: #dc3c3d;
   --pos-text: #00766f;
   --neg-text: #b42318;
@@ -52,6 +53,11 @@ header {
   display: flex; gap: 24px; align-items: center; flex-wrap: wrap;
   padding: 12px 24px; background: var(--surface); border-bottom: 1px solid var(--border);
 }
+header { border-top: 3px solid var(--brand); }
+.brand { display: flex; align-items: center; gap: 8px; color: var(--text); text-decoration: none; white-space: nowrap;
+  font-size: 19px; font-weight: 800; font-style: italic; text-transform: uppercase; letter-spacing: 0.02em; }
+.brand-mark { width: 30px; height: 16px; fill: var(--brand); }
+.brand-f1 { color: var(--brand); }
 header nav { display: flex; gap: 4px; flex-wrap: wrap; flex: 1; }
 header nav a { text-decoration: none; padding: 6px 10px; border-radius: 6px; color: var(--text-2); }
 header nav a.active { color: var(--text); background: var(--page); font-weight: 600; }

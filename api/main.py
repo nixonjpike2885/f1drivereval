@@ -8,7 +8,7 @@ from sqlalchemy import func, select
 from pipeline import db
 
 engine = db.get_engine()
-app = FastAPI(title="F1 driver vs car", description="Rates each F1 driver against the car they drove.")
+app = FastAPI(title="F1 Driver Evaluation", description="Rates each F1 driver against the car they drove.")
 
 
 def model(table, **extra):

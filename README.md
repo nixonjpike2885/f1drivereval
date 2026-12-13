@@ -1,4 +1,4 @@
-# F1 driver eval
+# F1 Driver Evaluation
 
 Rates every Formula 1 driver against the car they drove, season by season (2006 onwards, the current qualifying format). A driver who
 finishes 6th in the 4th-fastest car did better than one who finishes 4th in the fastest, and the ratings

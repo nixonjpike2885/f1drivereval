@@ -1,6 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, NavLink, Outlet, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
+import { BrowserRouter, Link, NavLink, Outlet, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 
 import { type SeasonContext, useApi } from './api'
 import About from './pages/About'
@@ -26,7 +26,12 @@ function Layout() {
   return (
     <>
       <header>
-        <strong>F1 driver vs car</strong>
+        <Link to="/" className="brand" aria-label="F1 Driver Evaluation, home">
+          <svg className="brand-mark" viewBox="0 0 30 16" aria-hidden="true">
+            <path d="M8 0h7L7 16H0zM19 0h5l-8 16h-5zM28 0h2l-8 16h-2z" />
+          </svg>
+          <span><span className="brand-f1">F1</span> Driver Evaluation</span>
+        </Link>
         <nav>
           <NavLink to={`/?year=${year ?? ''}`} end>Season overview</NavLink>
           <NavLink to={`/season/${year}/chart`}>Over/under</NavLink>
