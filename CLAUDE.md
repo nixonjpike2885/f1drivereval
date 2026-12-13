@@ -1,6 +1,6 @@
-# F1 driver vs car
+# F1 Driver Evaluation
 
-Rates each F1 driver against their car, per season. Full spec: `SPEC.md`.
+Rates each F1 driver against their car, per season (2006 onwards), plus career and team histories. Full spec: `SPEC.md`.
 
 ## Stack
 
@@ -18,7 +18,9 @@ pipeline/db.py       tables (raw + derived), engine, replace_rows()
 pipeline/ingest.py   race, qualifying and sprint results from Jolpica -> raw tables
 pipeline/compute.py  car pace, expectations, deltas, teammates, rating -> derived tables
 api/main.py          read-only JSON endpoints under /api
-web/src/pages/       one file per page; api.ts = types + fetch hook; rating.ts = live rating maths
+web/src/pages/       one file per page; api.ts = types + fetch hook; rating.ts = rating and career maths
+web/public/          tab icons (SVG + PNG; Safari needs the PNG)
+scripts/             update.sh (ingest this season + compute); install-weekly-update.sh (launchd, Mondays 09:00)
 tests/               pytest; web/src/*.test.ts = Vitest
 cache/               FastF1 HTTP cache (gitignored)
 ```

@@ -1,4 +1,4 @@
-# F1 driver vs car performance web app spec
+# F1 Driver Evaluation: web app spec
 
 Dec 13, 2026 · @Nixon
 
@@ -144,8 +144,12 @@ FastAPI, read-only, JSON. Pydantic models define every response, so FastAPI's bu
 | `GET /api/seasons/{year}/teams` | Teams, drivers, average pace rank | Teammate battles |
 | `GET /api/seasons/{year}/teammates` | Head-to-head counts and gaps per team | Teammate battles |
 | `GET /api/seasons/{year}/car-pace` | Pace rank per team per race | Car pace chart on driver page |
+| `GET /api/driver-seasons` | Every driver-season | All-time leaderboard, search |
+| `GET /api/teams` | Every team under its current name (renamed teams joined) | Search |
+| `GET /api/teams/{id}` | A team's pace by season and each driver's stint there | Team page |
 | `GET /api/drivers/{id}?season={year}` | Driver summary for one season | Driver page |
 | `GET /api/drivers/{id}/races?season={year}` | Race-by-race expected vs actual | Driver page |
+| `GET /api/drivers/{id}/seasons` | All of a driver's seasons | Career rating and rating-by-season chart |
 | `GET /api/compare?d=ver:2026&d=nor:2026` | Side-by-side stats for 2–3 driver-seasons | Compare page |
 | `GET /api/expectations` | The expected-value curves by pace rank | Methodology panel |
 
@@ -153,13 +157,17 @@ FastAPI, read-only, JSON. Pydantic models define every response, so FastAPI's bu
 
 React + Vite + TypeScript, Recharts for charts, TanStack Table for tables, React Router for pages. Team colours come from the `teams` table.
 
-1. **Season overview** (`/`): season picker; a sortable table of every driver with raw stats and deltas side by side; deltas coloured green (above car) or red (below car).
+1. **Season overview** (`/`): season picker; a sortable table of every driver, each stat with its delta in the same cell; deltas coloured teal (above car) or red (below car); a P1 · P2 · P3 medal tally and poles.
 2. **Over/underperformance** (`/season/:year/chart`): scatter plot of each driver's expected vs actual season points, with a diagonal line where actual equals expected. A toggle switches the stat (points, quali position, podiums). Clicking a dot opens the driver page.
-3. **Driver page** (`/driver/:id/:year`): summary cards (rating, points delta, teammate head-to-head); a bar chart of delta per race, above and below zero; the car's pace rank per race as a line underneath.
+3. **Driver page** (`/driver/:id/:year`): season and career rating in the header; summary cards (points delta, qualifying delta, teammate head-to-head); rating by season as a line; a bar chart of delta per race, above and below zero; the car's pace rank per race as a line underneath.
 4. **Teammate battles** (`/season/:year/teammates`): one card per team with quali and race head-to-head scores and median gaps.
 5. **Rating builder** (`/season/:year/rating`): three weight sliders and a ranking that re-sorts live.
 6. **Compare** (`/compare`): pick 2–3 driver-seasons from any year; stats and deltas side by side.
 7. **Methodology** (`/about`): the expected-value curves and the caveats below, so users know what the numbers mean.
+8. **All-time** (`/leaderboard`): every driver by career rating (season ratings weighted by starts; under 5 starts unranked), sortable by seasons, starts, medals or poles.
+9. **Team page** (`/team/:id`): car pace rank by season, drivers ranked by their rating at the team, season-by-season table. Renamed teams are one page; mid-season moves count for each team.
+
+A search box in the header finds any driver or team by name.
 
 ## Edge cases and caveats
 
