@@ -188,7 +188,7 @@ function notes(r: DriverRace) {
   if (!r.started) out.push('did not start')
   else if (r.dnf_cause === 'mechanical') out.push(`DNF, mechanical (${r.status}): left out of the deltas`)
   else if (r.dnf_cause === 'driver') out.push(`DNF, driver (${r.status})`)
-  else if (r.dnf_cause === 'other') out.push(`⚠ DNF, cause unclear (${r.status}): counted, judge for yourself`)
+  else if (r.dnf_cause === 'other') out.push('⚠ DNF')
   return out.join(' · ')
 }
 
