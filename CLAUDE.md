@@ -1,0 +1,48 @@
+# F1 driver vs car
+
+Rates each F1 driver against their car, per season. Full spec: `SPEC.md`.
+
+## Stack
+
+- Pipeline: Python 3.12, Jolpica results via FastF1's `fastf1.ergast` client (caching, rate limits), pandas, NumPy,
+  scikit-learn (isotonic regression)
+- Storage: SQLite at `data/f1.db`, schema in SQLAlchemy Core (`pipeline/db.py`, shared with the API)
+- API: FastAPI + Pydantic (`api/main.py`; response models are generated from the table columns)
+- Web: React + Vite + TypeScript, React Router, TanStack Table v9, Recharts (`web/`)
+- Tools: uv, npm, pytest, Vitest
+
+## Layout
+
+```
+pipeline/db.py       tables (raw + derived), engine, replace_rows()
+pipeline/ingest.py   race, qualifying and sprint results from Jolpica -> raw tables
+pipeline/compute.py  car pace, expectations, deltas, teammates, rating -> derived tables
+api/main.py          read-only JSON endpoints under /api
+web/src/pages/       one file per page; api.ts = types + fetch hook; rating.ts = live rating maths
+tests/               pytest; web/src/*.test.ts = Vitest
+cache/               FastF1 HTTP cache (gitignored)
+```
+
+## Commands
+
+```bash
+uv sync
+uv run python -m pipeline.ingest --season 2026            # or several: --season 2024 2025 2026; --round 12
+uv run python -m pipeline.compute                         # all seasons (expectations are leave-one-season-out)
+uv run uvicorn api.main:app --reload                      # API on :8000
+cd web && npm install && npm run dev                      # web on :5173, proxies /api to :8000
+uv run pytest
+cd web && npm test && npm run typecheck
+```
+
+## Things to know
+
+- Results only, on purpose: no F1 TV account, so SPEC.md's lap-based parts (race pace, clean laps, wet flags)
+  are not built. Car pace = the team's best qualifying lap; the rating has three parts.
+- Rate limits: Jolpica allows ~200 calls/hour; a season is about a dozen calls. Ingest retries with backoff and
+  falls back to FastF1's HTTP cache in `cache/` when Jolpica answers 429.
+- Since 2023 Jolpica only reports "Retired", so most DNFs then are `dnf_cause = other` (counted, flagged).
+- Deltas are signed so positive = driver beat the car, everywhere.
+- `race_id = season * 100 + round`; `driver_id` = lowercase three-letter code.
+- Rating weights live in two places: `RATING_WEIGHTS` in `pipeline/compute.py` and `COMPONENTS` in `web/src/rating.ts`.
+- Cast numpy ints to `int` before using them in SQL filters (SQLite binds numpy int64 as a blob).

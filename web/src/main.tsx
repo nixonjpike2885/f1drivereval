@@ -1,0 +1,75 @@
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { BrowserRouter, NavLink, Outlet, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
+
+import { type SeasonContext, useApi } from './api'
+import About from './pages/About'
+import Chart from './pages/Chart'
+import Compare from './pages/Compare'
+import Driver from './pages/Driver'
+import Overview from './pages/Overview'
+import RatingBuilder from './pages/RatingBuilder'
+import Teammates from './pages/Teammates'
+import './styles.css'
+
+function Layout() {
+  const seasons = useApi<number[]>('/api/seasons')
+  const params = useParams()
+  const [search] = useSearchParams()
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const year = Number(params.year ?? search.get('year')) || seasons.data?.[0]
+  // swap the year inside the URL (/season/2026/chart, /driver/ver/2026) or set ?year= on the other pages
+  const pick = (y: string) => navigate(params.year ? pathname.replace(`/${params.year}`, `/${y}`) : `${pathname}?year=${y}`)
+
+  return (
+    <>
+      <header>
+        <strong>F1 driver vs car</strong>
+        <nav>
+          <NavLink to={`/?year=${year ?? ''}`} end>Season overview</NavLink>
+          <NavLink to={`/season/${year}/chart`}>Over/under</NavLink>
+          <NavLink to={`/season/${year}/teammates`}>Teammate battles</NavLink>
+          <NavLink to={`/season/${year}/rating`}>Rating builder</NavLink>
+          <NavLink to="/compare">Compare</NavLink>
+          <NavLink to={`/about?year=${year ?? ''}`}>Methodology</NavLink>
+        </nav>
+        <label>
+          Season{' '}
+          <select value={year ?? ''} onChange={(e) => pick(e.target.value)} disabled={!seasons.data?.length}>
+            {seasons.data?.map((s) => <option key={s} value={s}>{s}</option>)}
+          </select>
+        </label>
+      </header>
+      <main>
+        {seasons.error ? (
+          <p className="error">API not reachable ({seasons.error}). Start it: uv run uvicorn api.main:app --reload</p>
+        ) : seasons.data && !seasons.data.length ? (
+          <p>No data yet. Run uv run python -m pipeline.ingest --season 2026, then uv run python -m pipeline.compute.</p>
+        ) : year ? (
+          <Outlet context={{ year, seasons: seasons.data ?? [] } satisfies SeasonContext} />
+        ) : (
+          <p className="sub">Loading…</p>
+        )}
+      </main>
+    </>
+  )
+}
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <BrowserRouter>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route index element={<Overview />} />
+          <Route path="season/:year/chart" element={<Chart />} />
+          <Route path="season/:year/teammates" element={<Teammates />} />
+          <Route path="season/:year/rating" element={<RatingBuilder />} />
+          <Route path="driver/:id/:year" element={<Driver />} />
+          <Route path="compare" element={<Compare />} />
+          <Route path="about" element={<About />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
+  </StrictMode>,
+)
