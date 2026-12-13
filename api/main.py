@@ -32,6 +32,27 @@ class Team(BaseModel):
     avg_pace_rank: float | None
 
 
+class TeamSummary(BaseModel):
+    team_id: str
+    name: str
+    colour: str
+    first: int
+    last: int
+
+
+class TeamSeason(BaseModel):
+    season: int
+    name: str
+    colour: str
+    avg_pace_rank: float | None
+    field: int | None  # how many cars were ranked that season
+
+
+class TeamHistory(TeamSummary):
+    seasons: list[TeamSeason]
+    drivers: list[DriverSeason]
+
+
 def rows(stmt) -> list[dict]:
     with engine.connect() as conn:
         return [dict(r) for r in conn.execute(stmt).mappings()]
@@ -85,6 +106,30 @@ def all_driver_seasons() -> list[DriverSeason]:
     """Every driver-season, for the all-time leaderboard."""
     ds = db.driver_season
     return rows(select(ds).order_by(ds.c.season, ds.c.driver_id))
+
+
+@app.get("/api/teams")
+def teams() -> list[TeamSummary]:
+    """Every team, under its latest name and colour."""
+    out = {}
+    for r in rows(select(db.teams).order_by(db.teams.c.season)):
+        first = out.get(r["team_id"], {}).get("first", r["season"])
+        out[r["team_id"]] = {**r, "first": first, "last": r["season"]}
+    return sorted(out.values(), key=lambda t: t["name"])
+
+
+@app.get("/api/teams/{team_id}")
+def team(team_id: str) -> TeamHistory:
+    t, cp, ds = db.teams, db.car_pace, db.driver_season
+    names = rows(select(t).where(t.c.team_id == team_id).order_by(t.c.season))
+    if not names:
+        raise HTTPException(404, f"No team {team_id!r}")
+    pace = {r["season"]: r["avg"] for r in rows(
+        select(cp.c.season, func.avg(cp.c.pace_rank).label("avg")).where(cp.c.team_id == team_id).group_by(cp.c.season))}
+    field = {r["season"]: r["n"] for r in rows(select(cp.c.season, func.max(cp.c.pace_rank).label("n")).group_by(cp.c.season))}
+    seasons = [TeamSeason(**r, avg_pace_rank=pace.get(r["season"]), field=field.get(r["season"])) for r in names]
+    drivers = rows(select(ds).where(ds.c.team_id == team_id).order_by(ds.c.season, ds.c.starts.desc()))
+    return TeamHistory(**names[-1], first=names[0]["season"], last=names[-1]["season"], seasons=seasons, drivers=drivers)
 
 
 @app.get("/api/drivers/{driver_id}")

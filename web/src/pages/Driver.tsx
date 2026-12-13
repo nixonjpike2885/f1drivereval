@@ -4,7 +4,7 @@ import { Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceLine, Responsiv
 
 import { type CarPace, type DriverRace, type DriverSeason, fmt, useApi } from '../api'
 import { careerRating, RATING_FLOOR } from '../rating'
-import { Delta, Loader, Medal, Swatch, Tip } from '../ui'
+import { Delta, Loader, Medal, Swatch, TeamLink, Tip } from '../ui'
 
 type Metric = 'd_points' | 'd_quali'
 const METRICS: Record<Metric, { label: string; unit: string; digits: number }> = {
@@ -41,7 +41,7 @@ function DriverView({ d, races, pace, seasons }: { d: DriverSeason; races: Drive
         <div>
           <h1><Swatch colour={d.colour} />{d.full_name}</h1>
           <p className="sub">
-            {d.team_name} · {d.season} · {d.starts} starts · Grand Prix P1 ×{d.wins}, P2 ×{d.seconds}, P3 ×{d.thirds}
+            <TeamLink id={d.team_id} name={d.team_name} /> · {d.season} · {d.starts} starts · Grand Prix P1 ×{d.wins}, P2 ×{d.seconds}, P3 ×{d.thirds}
             {d.low_confidence && <span className="badge">low confidence: under 5 starts</span>}
           </p>
         </div>

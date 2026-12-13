@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 import { type DriverSeason, useApi, useSeason } from '../api'
 import { COMPONENTS, DEFAULT_WEIGHTS, rate, RATING_FLOOR, type Weights } from '../rating'
-import { Delta, DriverName, Loader } from '../ui'
+import { Delta, DriverName, Loader, TeamLink } from '../ui'
 
 const DIGITS = { c_quali: 2, c_results: 2, c_teammate: 3 }
 
@@ -50,7 +50,7 @@ export default function RatingBuilder() {
                       <DriverName d={d} />
                       {d.low_confidence && <span className="badge" title="Fewer than 5 starts">low confidence</span>}
                     </td>
-                    <td className="left">{d.team_name}</td>
+                    <td className="left"><TeamLink id={d.team_id} name={d.team_name} /></td>
                     <td className="left">
                       <span className="bar-track"><span className={`bar-fill ${d.low_confidence ? 'low' : ''}`}
                         style={{ display: 'block', width: `${(100 * (r - RATING_FLOOR)) / (100 - RATING_FLOOR)}%` }} /></span>{' '}

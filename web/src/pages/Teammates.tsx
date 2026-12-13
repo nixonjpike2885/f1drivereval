@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 
 import { type Team, type TeammatePair, fmt, useApi, useSeason } from '../api'
-import { Loader, Swatch } from '../ui'
+import { Loader, Swatch, TeamLink } from '../ui'
 
 export default function Teammates() {
   const { year } = useSeason()
@@ -19,7 +19,7 @@ export default function Teammates() {
         <div className="pairs">
           {teams.data!.map((t) => (
             <div className="card" key={t.team_id}>
-              <h2 style={{ marginTop: 0 }}><Swatch colour={t.colour} />{t.name}</h2>
+              <h2 style={{ marginTop: 0 }}><Swatch colour={t.colour} /><TeamLink id={t.team_id} name={t.name} /></h2>
               <p className="small">average car pace rank {fmt(t.avg_pace_rank, 1)}</p>
               {pairs.data!.filter((p) => p.team_id === t.team_id).map((p) => (
                 <Pair key={`${p.driver_id}-${p.teammate_id}`} p={p} />

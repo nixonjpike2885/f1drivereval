@@ -29,6 +29,10 @@ export interface DriverRace {
 
 export interface Team { team_id: string; name: string; colour: string; drivers: string[]; avg_pace_rank: N }
 
+export interface TeamSummary { team_id: string; name: string; colour: string; first: number; last: number }
+export interface TeamSeason { season: number; name: string; colour: string; avg_pace_rank: N; field: N }
+export interface TeamHistory extends TeamSummary { seasons: TeamSeason[]; drivers: DriverSeason[] }
+
 export interface TeammatePair {
   season: number; team_id: string; team_name: string; colour: string; driver_id: string; teammate_id: string
   races: number; quali_won: number; quali_total: number; race_won: number; race_total: number

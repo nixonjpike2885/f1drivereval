@@ -9,7 +9,7 @@ import {
 } from '@tanstack/react-table'
 
 import { type DriverSeason, fmt, useApi, useSeason } from '../api'
-import { Delta, DriverName, Loader, Medal } from '../ui'
+import { Delta, DriverName, Loader, Medal, TeamLink } from '../ui'
 
 const features = tableFeatures({
   rowSortingFeature,
@@ -45,7 +45,7 @@ const columns = h.columns([
       </>
     ),
   }),
-  h.accessor('team_name', { header: 'Team', sortFn: 'alphanumeric' }),
+  h.accessor('team_name', { header: 'Team', sortFn: 'alphanumeric', cell: (c) => <TeamLink id={c.row.original.team_id} name={c.getValue()} /> }),
   num('starts', 'Starts', 'Races started'),
   stat('rating', 'Rating', 'Combined rating 60–100 with default weights', (v) => fmt(v, 0)),
   pair('avg_quali', 'd_quali', 'Avg quali', 'Mean qualifying position', 1, 1, false),

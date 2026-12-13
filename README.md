@@ -29,7 +29,10 @@ the full details and caveats.
 - **Rating builder:** move the weights and watch the ranking re-sort.
 - **Driver page:** season and career ratings, race-by-race table and charts.
 - **All-time:** every driver ranked by career rating, with best season and career medals.
+- **Team page:** a team's car pace by season and which of its drivers got the most out of it.
 - **Compare:** any driver-seasons side by side.
+
+The search box in the header finds any driver or team by name.
 
 ## Run it locally
 

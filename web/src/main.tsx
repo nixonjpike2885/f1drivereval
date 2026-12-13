@@ -1,8 +1,8 @@
-import { StrictMode } from 'react'
+import { StrictMode, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Link, NavLink, Outlet, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 
-import { type SeasonContext, useApi } from './api'
+import { type DriverSeason, type SeasonContext, type TeamSummary, useApi } from './api'
 import About from './pages/About'
 import Chart from './pages/Chart'
 import Compare from './pages/Compare'
@@ -10,8 +10,34 @@ import Driver from './pages/Driver'
 import Leaderboard from './pages/Leaderboard'
 import Overview from './pages/Overview'
 import RatingBuilder from './pages/RatingBuilder'
+import Team from './pages/Team'
 import Teammates from './pages/Teammates'
 import './styles.css'
+
+/** Type a driver or team name; picking a suggestion opens their page (a driver's latest season). */
+function Search() {
+  const drivers = useApi<DriverSeason[]>('/api/driver-seasons')
+  const teams = useApi<TeamSummary[]>('/api/teams')
+  const navigate = useNavigate()
+  const [text, setText] = useState('')
+  const targets = new Map<string, string>()
+  for (const d of drivers.data ?? []) targets.set(d.full_name, `/driver/${d.driver_id}/${d.season}`)  // rows run oldest first
+  for (const t of teams.data ?? []) targets.set(`${t.name} (team)`, `/team/${t.team_id}`)
+  const pick = (value: string) => {
+    const to = targets.get(value)
+    setText(to ? '' : value)
+    if (to) navigate(to)
+  }
+  return (
+    <>
+      <input className="search" type="search" placeholder="Driver or team…" aria-label="Find a driver or team"
+        list="search-targets" value={text} onChange={(e) => pick(e.target.value)} />
+      <datalist id="search-targets">
+        {[...targets.keys()].sort().map((k) => <option key={k} value={k} />)}
+      </datalist>
+    </>
+  )
+}
 
 function Layout() {
   const seasons = useApi<number[]>('/api/seasons')
@@ -33,14 +59,15 @@ function Layout() {
           <span><span className="brand-f1">F1</span> Driver Evaluation</span>
         </Link>
         <nav>
-          <NavLink to={`/?year=${year ?? ''}`} end>Season overview</NavLink>
+          <NavLink to={`/?year=${year ?? ''}`} end>Overview</NavLink>
           <NavLink to={`/season/${year}/chart`}>Over/under</NavLink>
-          <NavLink to={`/season/${year}/teammates`}>Teammate battles</NavLink>
+          <NavLink to={`/season/${year}/teammates`}>Teammates</NavLink>
           <NavLink to={`/season/${year}/rating`}>Rating builder</NavLink>
           <NavLink to="/leaderboard">All-time</NavLink>
           <NavLink to="/compare">Compare</NavLink>
           <NavLink to={`/about?year=${year ?? ''}`}>Methodology</NavLink>
         </nav>
+        <Search />
         <label>
           Season{' '}
           <select value={year ?? ''} onChange={(e) => pick(e.target.value)} disabled={!seasons.data?.length}>
@@ -74,6 +101,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="season/:year/rating" element={<RatingBuilder />} />
           <Route path="driver/:id/:year" element={<Driver />} />
           <Route path="leaderboard" element={<Leaderboard />} />
+          <Route path="team/:id" element={<Team />} />
           <Route path="compare" element={<Compare />} />
           <Route path="about" element={<About />} />
         </Route>

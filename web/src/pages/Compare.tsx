@@ -2,11 +2,11 @@ import { type ReactNode, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { type DriverSeason, fmt, pct, signed, useApi, useSeason } from '../api'
-import { Delta, DriverName, Loader, Medal } from '../ui'
+import { Delta, DriverName, Loader, Medal, TeamLink } from '../ui'
 
 const gap = (v: number | null) => (v == null ? '–' : `${signed(v, 2)}%`)
 const ROWS: Array<[string, (d: DriverSeason) => ReactNode]> = [
-  ['Team', (d) => d.team_name],
+  ['Team', (d) => <TeamLink id={d.team_id} name={d.team_name} />],
   ['Rating (60–100 within its season)', (d) => fmt(d.rating, 0)],
   ['Starts', (d) => d.starts],
   ['Average qualifying position', (d) => fmt(d.avg_quali)],

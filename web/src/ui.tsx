@@ -22,6 +22,8 @@ export function DriverName({ d }: { d: { driver_id: string; season: number; full
   )
 }
 
+export const TeamLink = ({ id, name }: { id: string; name: string }) => <Link to={`/team/${id}`}>{name}</Link>
+
 const MEDAL = { 1: ['p1', 'Win'], 2: ['p2', 'Second place'], 3: ['p3', 'Third place'], pole: ['pole', 'Pole position'] } as const
 
 /** Gold, silver or bronze disc (purple for pole) behind a value; zero or missing stays plain. */
