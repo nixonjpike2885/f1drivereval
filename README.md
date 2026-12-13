@@ -1,0 +1,74 @@
+# F1 driver eval
+
+Rates every Formula 1 driver against the car they drove, season by season (2018 onwards). A driver who
+finishes 6th in the 4th-fastest car did better than one who finishes 4th in the fastest, and the ratings
+here reflect that.
+
+## How it works
+
+1. **Car pace.** For each race, the team's faster driver's best qualifying lap, as a gap to the fastest car.
+   That ranks the cars.
+2. **Expected result.** For each car rank, the typical qualifying position, finishing position and points,
+   learned from the other seasons in the data.
+3. **Over / under.** What the driver actually did minus what the car was expected to do. Positive means the
+   driver beat the car.
+4. **Rating.** Three parts: qualifying vs car (35%), results vs car (40%) and the qualifying gap to the
+   teammate (25%). They are combined per season and scaled so the season's best driver gets 100 and the
+   lowest-rated gets 60. A career rating is the starts-weighted mean of a driver's season ratings.
+
+Ratings rank drivers within one season; they are not a fixed skill score across years. It uses race results
+only (no lap data), so race pace is judged through results, not lap times. The in-app Methodology page has
+the full details and caveats.
+
+## Pages
+
+- **Season overview:** every driver's stats beside the same stats measured against their car, with a
+  P1 · P2 · P3 medal tally and poles.
+- **Over / under:** each driver as a team-coloured dot, actual vs expected.
+- **Teammate battles:** head-to-head in qualifying and races.
+- **Rating builder:** move the weights and watch the ranking re-sort.
+- **Driver page:** season and career ratings, race-by-race table and charts.
+- **Compare:** any driver-seasons side by side.
+
+## Run it locally
+
+Needs [uv](https://docs.astral.sh/uv/) and Node.js.
+
+```bash
+uv sync
+cd web && npm install && cd ..
+```
+
+Load results (from the [Jolpica](https://github.com/jolpica/jolpica-f1) F1 API) and compute the ratings:
+
+```bash
+uv run python -m pipeline.ingest --season 2018 2019 2020 2021 2022 2023 2024 2025 2026
+uv run python -m pipeline.compute
+```
+
+Jolpica allows about 200 calls an hour and a season takes about a dozen, so a full load is fine in one go.
+Responses are cached in `cache/`. Rerun `compute` after pulling new code.
+
+Then start the API and the site, each in its own terminal:
+
+```bash
+uv run uvicorn api.main:app --port 8000
+```
+
+```bash
+cd web && npm run dev
+```
+
+Open http://localhost:5173.
+
+## Tests
+
+```bash
+uv run pytest
+cd web && npm test && npm run typecheck
+```
+
+## Built with
+
+Python (pandas, scikit-learn, FastAPI, SQLite) for the data and API; React, TypeScript, Vite, TanStack Table
+and Recharts for the site. Results come from Jolpica via FastF1's Ergast client.
