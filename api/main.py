@@ -80,6 +80,13 @@ def season_car_pace(year: int) -> list[CarPace]:
                 .where(cp.c.season == year).order_by(r.c.round, cp.c.pace_rank))
 
 
+@app.get("/api/driver-seasons")
+def all_driver_seasons() -> list[DriverSeason]:
+    """Every driver-season, for the all-time leaderboard."""
+    ds = db.driver_season
+    return rows(select(ds).order_by(ds.c.season, ds.c.driver_id))
+
+
 @app.get("/api/drivers/{driver_id}")
 def driver(driver_id: str, season: int) -> DriverSeason:
     ds = db.driver_season

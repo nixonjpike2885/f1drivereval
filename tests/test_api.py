@@ -24,3 +24,4 @@ def test_api(tmp_path, monkeypatch):
     assert client.get("/api/compare?d=ver&d=nor:2025").status_code == 422
     assert client.get("/api/drivers/ham?season=2026").status_code == 404
     assert [r["season"] for r in client.get("/api/drivers/VER/seasons").json()] == [2026]
+    assert [r["driver_id"] for r in client.get("/api/driver-seasons").json()] == ["nor", "ver"]

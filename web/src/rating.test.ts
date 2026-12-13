@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 
-import { careerRating, DEFAULT_WEIGHTS, rate } from './rating'
+import type { DriverSeason } from './api'
+import { careerRating, careers, DEFAULT_WEIGHTS, rate } from './rating'
 
 const rows = [
   { c_quali: 1, c_results: 1, c_teammate: null },
@@ -28,4 +29,15 @@ test('weights re-rank drivers and only their ratio matters', () => {
 test('career rating weights each season by starts and skips unrated ones', () => {
   expect(careerRating([{ rating: 90, starts: 20 }, { rating: 30, starts: 4 }, { rating: null, starts: 22 }])).toBe(80)
   expect(careerRating([])).toBeNull()
+})
+
+test('leaderboard ranks drivers with enough starts first, then the rest', () => {
+  const s = (driver_id: string, season: number, rating: number, starts: number, wins = 0) =>
+    ({ driver_id, season, rating, starts, wins, seconds: 0, thirds: 0, poles: 0, low_confidence: starts < 5 }) as DriverSeason
+  const got = careers([s('ham', 2025, 80, 22, 1), s('ham', 2026, 90, 22, 2), s('sub', 2026, 99, 3), s('nor', 2026, 85, 22)])
+  expect(got.map((c) => [c.latest.driver_id, c.starts, c.rating, c.wins])).toEqual([
+    ['ham', 44, 85, 3], ['nor', 22, 85, 0], ['sub', 3, 99, 0],
+  ])
+  expect(got[0].best?.season).toBe(2026)
+  expect(got[2].best).toBeUndefined()
 })

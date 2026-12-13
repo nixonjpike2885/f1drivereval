@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router'
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 import { type CarPace, type DriverRace, type DriverSeason, fmt, useApi } from '../api'
-import { careerRating } from '../rating'
+import { careerRating, RATING_FLOOR } from '../rating'
 import { Delta, Loader, Medal, Swatch, Tip } from '../ui'
 
 type Metric = 'd_points' | 'd_quali'
@@ -83,6 +83,31 @@ function DriverView({ d, races, pace, seasons }: { d: DriverSeason; races: Drive
           </div>
         </div>
       </div>
+
+      {seasons.length > 1 && (
+        <div className="card" style={{ marginBottom: 16 }}>
+          <div className="small" style={{ marginLeft: 40 }}>Rating by season (dot = that year's team colour)</div>
+          <ResponsiveContainer width="100%" height={200}>
+            <LineChart data={seasons} margin={{ top: 12, right: 16, bottom: 0, left: 0 }}>
+              <CartesianGrid stroke="var(--grid)" vertical={false} />
+              <XAxis dataKey="season" tick={tick} stroke="var(--axis)" />
+              <YAxis domain={[RATING_FLOOR, 100]} tick={tick} stroke="var(--axis)" width={40} />
+              <Tooltip cursor={{ stroke: 'var(--axis)' }} content={({ active, payload }) => {
+                const s = payload?.[0]?.payload as DriverSeason | undefined
+                return active && s ? <Tip title={`${s.season} · ${s.team_name}`} rows={[
+                  ['rating', fmt(s.rating, 0)], ['starts', `${s.starts}${s.low_confidence ? ' (low confidence)' : ''}`],
+                ]} /> : null
+              }} />
+              <Line dataKey="rating" stroke="var(--s1)" strokeWidth={2} isAnimationActive={false} connectNulls
+                dot={(p: { cx?: number; cy?: number; index?: number; payload?: DriverSeason }) => p.cx == null || p.cy == null || !p.payload ? <g key={p.index} /> : (
+                  <circle key={p.payload.season} cx={p.cx} cy={p.cy} r={p.payload.season === d.season ? 7 : 5}
+                    fill={p.payload.colour} stroke={p.payload.season === d.season ? 'var(--text)' : 'var(--surface)'} strokeWidth={2}
+                    opacity={p.payload.low_confidence ? 0.45 : 1} />
+                )} />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      )}
 
       <div className="card">
         <div className="controls" role="group" aria-label="Metric">

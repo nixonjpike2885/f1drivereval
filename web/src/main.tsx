@@ -7,6 +7,7 @@ import About from './pages/About'
 import Chart from './pages/Chart'
 import Compare from './pages/Compare'
 import Driver from './pages/Driver'
+import Leaderboard from './pages/Leaderboard'
 import Overview from './pages/Overview'
 import RatingBuilder from './pages/RatingBuilder'
 import Teammates from './pages/Teammates'
@@ -31,6 +32,7 @@ function Layout() {
           <NavLink to={`/season/${year}/chart`}>Over/under</NavLink>
           <NavLink to={`/season/${year}/teammates`}>Teammate battles</NavLink>
           <NavLink to={`/season/${year}/rating`}>Rating builder</NavLink>
+          <NavLink to="/leaderboard">All-time</NavLink>
           <NavLink to="/compare">Compare</NavLink>
           <NavLink to={`/about?year=${year ?? ''}`}>Methodology</NavLink>
         </nav>
@@ -66,6 +68,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="season/:year/teammates" element={<Teammates />} />
           <Route path="season/:year/rating" element={<RatingBuilder />} />
           <Route path="driver/:id/:year" element={<Driver />} />
+          <Route path="leaderboard" element={<Leaderboard />} />
           <Route path="compare" element={<Compare />} />
           <Route path="about" element={<About />} />
         </Route>
