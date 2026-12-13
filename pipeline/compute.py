@@ -1,7 +1,8 @@
 """Rebuild the derived tables: car pace, expected values, driver race and season stats, teammate battles, rating.
 
-    uv run python -m pipeline.compute                 # every ingested season
-    uv run python -m pipeline.compute --season 2026   # rate one season (car pace is always rebuilt for all)
+    uv run python -m pipeline.compute
+
+Every run drops and recreates the derived tables, so a schema change in pipeline/db.py needs no migration.
 
 Deltas are signed so that positive always means the driver beat their car.
 """
@@ -189,14 +190,19 @@ def teammate_pairs(d, season):
     return p
 
 
-def run(engine, seasons=None):
+DERIVED = (db.car_pace, db.expectations, db.driver_race, db.driver_season, db.teammates)
+
+
+def run(engine):
     entries, quali, teams, drivers = load(engine)
     dp = driver_pace(entries, quali)
     cp = car_pace(dp)
     base = build_base(dp, cp)
+    db.metadata.drop_all(engine, tables=DERIVED)
+    db.metadata.create_all(engine, tables=DERIVED)
     with engine.begin() as conn:
         db.replace_rows(conn, db.car_pace, cp)
-    for season in map(int, seasons or sorted(entries["season"].unique())):  # numpy ints bind to SQLite as blobs
+    for season in map(int, sorted(entries["season"].unique())):  # numpy ints bind to SQLite as blobs
         exp = fit_expectations(base, season)
         d = driver_races(base, exp, season)
         tables = {db.expectations: exp, db.driver_race: d, db.driver_season: driver_seasons(d, teams, drivers, season),
@@ -210,10 +216,9 @@ def run(engine, seasons=None):
 
 def main():
     ap = argparse.ArgumentParser(description="Rebuild derived tables in data/f1.db")
-    ap.add_argument("--season", type=int, nargs="*")
-    args = ap.parse_args()
+    ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
-    run(db.get_engine(), args.season)
+    run(db.get_engine())
 
 
 if __name__ == "__main__":

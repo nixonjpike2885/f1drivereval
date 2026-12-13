@@ -2,8 +2,11 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from sqlalchemy import text
+
+from pipeline import db
 from pipeline.compute import (add_teammates, build_base, car_pace, driver_pace, driver_races, driver_seasons,
-                              fit_expectations, rate, teammate_pairs)
+                              fit_expectations, rate, run, teammate_pairs)
 
 POINTS = [25, 18, 15, 12]
 
@@ -81,6 +84,23 @@ def test_driver_seasons_and_rating():
     assert s.loc["s1", "number"] == 1
     assert s.loc["s2", ["wins", "seconds", "thirds"]].tolist() == [0, 4, 0]
     assert s["rating"].max() == 100 and s["rating"].min() == 0 and s["rating"].idxmax() == "s1"
+
+
+def test_run_rebuilds_derived_tables_with_an_old_schema(tmp_path):
+    engine = db.get_engine(tmp_path / "f1.db")
+    with engine.begin() as conn:  # a driver_season table from before a column was added
+        conn.execute(text("DROP TABLE driver_season"))
+        conn.execute(text("CREATE TABLE driver_season (season INTEGER, driver_id TEXT, rating FLOAT)"))
+    entries, quali = (pd.concat(p, ignore_index=True) for p in zip(season(2025), season(2026)))
+    raw = {db.entries: entries, db.quali_laps: quali, db.races: entries.drop_duplicates("race_id"),
+           db.teams: pd.DataFrame({"team_id": ["fast", "slow"], "season": 2026, "name": "x", "colour": "#000000"}),
+           db.drivers: pd.DataFrame({"driver_id": ["f1", "f2", "s1", "s2"], "code": "X", "full_name": "x"})}
+    with engine.begin() as conn:
+        for table, df in raw.items():
+            df.reindex(columns=[c.name for c in table.columns]).to_sql(table.name, conn, if_exists="append", index=False)
+    run(engine)
+    got = pd.read_sql("SELECT season, driver_id, seconds FROM driver_season", engine)
+    assert len(got) == 8 and set(got["season"]) == {2025, 2026}
 
 
 def test_rate_treats_missing_component_as_average():

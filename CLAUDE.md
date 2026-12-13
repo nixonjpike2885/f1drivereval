@@ -28,7 +28,7 @@ cache/               FastF1 HTTP cache (gitignored)
 ```bash
 uv sync
 uv run python -m pipeline.ingest --season 2026            # or several: --season 2024 2025 2026; --round 12
-uv run python -m pipeline.compute                         # all seasons (expectations are leave-one-season-out)
+uv run python -m pipeline.compute                         # rebuilds all derived tables; rerun after pulling
 uv run uvicorn api.main:app --reload                      # API on :8000
 cd web && npm install && npm run dev                      # web on :5173, proxies /api to :8000
 uv run pytest
