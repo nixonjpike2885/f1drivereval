@@ -2,7 +2,7 @@ import { type ReactNode, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { type DriverSeason, fmt, pct, signed, useApi, useSeason } from '../api'
-import { Delta, DriverName, Loader } from '../ui'
+import { Delta, DriverName, Loader, Medal } from '../ui'
 
 const gap = (v: number | null) => (v == null ? '–' : `${signed(v, 2)}%`)
 const ROWS: Array<[string, (d: DriverSeason) => ReactNode]> = [
@@ -19,9 +19,10 @@ const ROWS: Array<[string, (d: DriverSeason) => ReactNode]> = [
   ['   vs car, season', (d) => <Delta v={d.d_points} digits={0} />],
   ['Wins (rate)', (d) => `${d.wins} (${pct(d.win_rate)})`],
   ['   vs car', (d) => <Delta v={d.d_wins} />],
+  ['Grand Prix P1 · P2 · P3', (d) => <><Medal kind={1} v={d.wins} /> · <Medal kind={2} v={d.seconds} /> · <Medal kind={3} v={d.thirds} /></>],
   ['Podiums (rate)', (d) => `${d.podiums} (${pct(d.podium_rate)})`],
   ['   vs car', (d) => <Delta v={d.d_podiums} />],
-  ['Poles (rate)', (d) => `${d.poles} (${pct(d.pole_rate)})`],
+  ['Poles (rate)', (d) => <><Medal kind="pole" v={d.poles} /> ({pct(d.pole_rate)})</>],
   ['   vs car', (d) => <Delta v={d.d_poles} />],
   ['Front rows (rate)', (d) => `${d.front_rows} (${pct(d.front_row_rate)})`],
   ['Top 10s (rate)', (d) => `${d.top10s} (${pct(d.top10_rate)})`],

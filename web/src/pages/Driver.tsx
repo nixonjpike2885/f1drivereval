@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router'
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 import { type CarPace, type DriverRace, type DriverSeason, fmt, useApi } from '../api'
-import { Delta, Loader, Swatch, Tip } from '../ui'
+import { Delta, Loader, Medal, Swatch, Tip } from '../ui'
 
 type Metric = 'd_points' | 'd_quali'
 const METRICS: Record<Metric, { label: string; unit: string; digits: number }> = {
@@ -36,7 +36,7 @@ function DriverView({ d, races, pace }: { d: DriverSeason; races: DriverRace[]; 
     <>
       <h1><Swatch colour={d.colour} />{d.full_name}</h1>
       <p className="sub">
-        {d.team_name} · {d.season} · {d.starts} starts
+        {d.team_name} · {d.season} · {d.starts} starts · Grand Prix P1 ×{d.wins}, P2 ×{d.seconds}, P3 ×{d.thirds}
         {d.low_confidence && <span className="badge">low confidence: under 5 starts</span>}
       </p>
       <div className="cards">
@@ -127,9 +127,9 @@ function DriverView({ d, races, pace }: { d: DriverSeason; races: DriverRace[]; 
                 <td>{r.round}</td>
                 <td className="left">{r.race_name}{r.team_id !== d.team_id && <span className="flag">({r.team_id})</span>}</td>
                 <td>{r.pace_rank ?? '–'}</td>
-                <td>{r.quali_pos ?? '–'}</td><td className="small">{fmt(r.exp_quali_pos)}</td>
+                <td>{r.quali_pos === 1 ? <Medal kind="pole" v={1} /> : r.quali_pos ?? '–'}</td><td className="small">{fmt(r.exp_quali_pos)}</td>
                 <td>{r.started ? r.grid : '–'}</td>
-                <td>{r.finish_pos ?? (r.started ? 'DNF' : 'DNS')}</td><td className="small">{fmt(r.exp_finish_pos)}</td>
+                <td>{r.finish_pos && r.finish_pos <= 3 ? <Medal kind={r.finish_pos as 1 | 2 | 3} v={r.finish_pos} /> : r.finish_pos ?? (r.started ? 'DNF' : 'DNS')}</td><td className="small">{fmt(r.exp_finish_pos)}</td>
                 <td>{r.started ? r.points_std : '–'}</td><td className="small">{fmt(r.exp_points)}</td>
                 <td><Delta v={r.d_points} /></td>
                 <td className="left">{r.teammate_id ? `${r.teammate_id.toUpperCase()}: Q ${ahead(r.quali_ahead)}, R ${ahead(r.race_ahead)}` : '–'}</td>

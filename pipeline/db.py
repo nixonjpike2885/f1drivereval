@@ -58,7 +58,7 @@ driver_race = Table(
 driver_season = Table(
     "driver_season", metadata, *_key(SEASON, DRIVER),
     *_cols(String, "code full_name team_id team_name colour"),
-    *_cols(Integer, "number races starts wins podiums poles front_rows top10s dnfs dnf_driver dnf_mech dnf_other "
+    *_cols(Integer, "number races starts wins seconds thirds podiums poles front_rows top10s dnfs dnf_driver dnf_mech dnf_other "
                     "quali_h2h_won quali_h2h_total race_h2h_won race_h2h_total"),
     *_cols(Float, "avg_quali avg_grid avg_finish points points_per_race points_std win_rate podium_rate pole_rate "
                   "front_row_rate top10_rate positions_gained exp_quali d_quali exp_finish d_finish exp_points d_points "

@@ -9,7 +9,7 @@ import {
 } from '@tanstack/react-table'
 
 import { type DriverSeason, fmt, signed, useApi, useSeason } from '../api'
-import { Delta, DriverName, Loader } from '../ui'
+import { Delta, DriverName, Loader, Medal } from '../ui'
 
 const features = tableFeatures({
   rowSortingFeature,
@@ -57,9 +57,16 @@ const columns = h.columns([
   stat('d_points', 'Δ season', 'Season points vs expected (current points system)', (v) => <Delta v={v} digits={0} />),
   num('wins', 'Wins', 'Race wins'),
   delta('d_wins', 'Wins vs expected'),
+  // medal-table order: most wins first, then seconds, then thirds
+  h.accessor((r) => r.wins * 1e4 + r.seconds * 100 + r.thirds, {
+    id: 'medals',
+    header: () => <span title="Grand Prix 1st, 2nd and 3rd places">P1·P2·P3</span>,
+    cell: (c) => <><Medal kind={1} v={c.row.original.wins} />·<Medal kind={2} v={c.row.original.seconds} />·<Medal kind={3} v={c.row.original.thirds} /></>,
+    sortDescFirst: true,
+  }),
   num('podiums', 'Podiums', 'Podium finishes'),
   delta('d_podiums', 'Podiums vs expected'),
-  num('poles', 'Poles', 'Fastest in qualifying'),
+  stat('poles', 'Poles', 'Fastest in qualifying', (v) => <Medal kind="pole" v={v} />),
   delta('d_poles', 'Poles vs expected'),
   num('front_rows', 'Front rows', 'Qualified 1st or 2nd'),
   num('top10s', 'Top 10s', 'Finished in the top 10'),

@@ -6,7 +6,7 @@ type N = number | null
 
 export interface DriverSeason {
   season: number; driver_id: string; code: string; full_name: string; team_id: string; team_name: string; colour: string
-  number: number; races: number; starts: number; wins: number; podiums: number; poles: number; front_rows: number; top10s: number
+  number: number; races: number; starts: number; wins: number; seconds: number; thirds: number; podiums: number; poles: number; front_rows: number; top10s: number
   dnfs: number; dnf_driver: number; dnf_mech: number; dnf_other: number
   quali_h2h_won: number; quali_h2h_total: number; race_h2h_won: number; race_h2h_total: number
   avg_quali: N; avg_grid: N; avg_finish: N; points: number; points_per_race: N; points_std: number

@@ -22,6 +22,14 @@ export function DriverName({ d }: { d: { driver_id: string; season: number; full
   )
 }
 
+const MEDAL = { 1: ['p1', 'Win'], 2: ['p2', 'Second place'], 3: ['p3', 'Third place'], pole: ['pole', 'Pole position'] } as const
+
+/** Gold, silver or bronze disc (purple for pole) behind a value; zero or missing stays plain. */
+export function Medal({ kind, v }: { kind: keyof typeof MEDAL; v: number | null | undefined }) {
+  const [cls, title] = MEDAL[kind]
+  return v ? <span className={`medal ${cls}`} title={title}>{v}</span> : <>{v ?? '–'}</>
+}
+
 /** First load shows a message; later loads keep the old render dimmed. */
 export function Loader({ state, children }: { state: { data?: unknown; error?: string; loading: boolean }; children: () => ReactNode }) {
   if (state.error) return <p className="error">Could not load data: {state.error}</p>

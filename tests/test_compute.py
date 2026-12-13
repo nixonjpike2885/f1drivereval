@@ -79,6 +79,7 @@ def test_driver_seasons_and_rating():
     assert s.loc["s1", "d_points"] == pytest.approx(4 * (25 - 13.5))
     assert s.loc["s1", "quali_h2h_won"] == 4 and bool(s.loc["s1", "low_confidence"])  # 4 starts < 5
     assert s.loc["s1", "number"] == 1
+    assert s.loc["s2", ["wins", "seconds", "thirds"]].tolist() == [0, 4, 0]
     assert s["rating"].max() == 100 and s["rating"].min() == 0 and s["rating"].idxmax() == "s1"
 
 

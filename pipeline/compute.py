@@ -139,7 +139,7 @@ def driver_seasons(d, teams, drivers, season):
     on_q, on_c = d["d_quali"].notna(), d["d_points"].notna()  # races with an expectation
     g = d.assign(
         grid_st=d["grid"].where(st), finish_cl=d["finish_pos"].where(cl), gained=(d["grid"] - d["finish_pos"]).where(cl),
-        top10=cl & (d["finish_pos"] <= 10), front_row=d["quali_pos"] <= 2, dnf=st & ~cl,
+        second=cl & (d["finish_pos"] == 2), third=cl & (d["finish_pos"] == 3), top10=cl & (d["finish_pos"] <= 10), front_row=d["quali_pos"] <= 2, dnf=st & ~cl,
         dnf_d=st & ~cl & (d["dnf_cause"] == "driver"), dnf_m=st & ~cl & (d["dnf_cause"] == "mechanical"),
         dnf_o=st & ~cl & (d["dnf_cause"] == "other"),
         exp_quali_c=d["exp_quali_pos"].where(on_q), exp_finish_c=d["exp_finish_pos"].where(d["d_finish"].notna()),
@@ -151,7 +151,8 @@ def driver_seasons(d, teams, drivers, season):
     s = g.agg(
         races=("race_id", "size"), starts=("started", "sum"), avg_quali=("quali_pos", "mean"),
         avg_grid=("grid_st", "mean"), avg_finish=("finish_cl", "mean"), points=("points", "sum"),
-        points_std=("points_std", "sum"), wins=("win", "sum"), podiums=("podium", "sum"), poles=("pole", "sum"),
+        points_std=("points_std", "sum"), wins=("win", "sum"), seconds=("second", "sum"),
+        thirds=("third", "sum"), podiums=("podium", "sum"), poles=("pole", "sum"),
         front_rows=("front_row", "sum"), top10s=("top10", "sum"), positions_gained=("gained", "mean"),
         dnfs=("dnf", "sum"), dnf_driver=("dnf_d", "sum"), dnf_mech=("dnf_m", "sum"), dnf_other=("dnf_o", "sum"),
         exp_quali=("exp_quali_c", "mean"), d_quali=("d_quali", "mean"), exp_finish=("exp_finish_c", "mean"),
