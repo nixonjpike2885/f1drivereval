@@ -10,7 +10,7 @@ const rows = [
 
 test('matches the pipeline: missing or flat components count as average, result spans 0-100', () => {
   // same case as test_rate_treats_missing_component_as_average in tests/test_compute.py
-  expect(rate(rows, DEFAULT_WEIGHTS)).toEqual([100, 50, 0])
+  expect(rate(rows, DEFAULT_WEIGHTS).map((r) => Math.round(r * 1e9) / 1e9)).toEqual([100, 50, 0])
 })
 
 test('weights re-rank drivers and only their ratio matters', () => {

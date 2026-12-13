@@ -1,8 +1,8 @@
 // Same maths as rate() in pipeline/compute.py; default weights match RATING_WEIGHTS there.
 export const COMPONENTS = [
-  { key: 'c_quali', label: 'Qualifying vs car', weight: 25, help: 'Δ average qualifying position' },
-  { key: 'c_results', label: 'Results vs car', weight: 30, help: 'Δ points per race' },
-  { key: 'c_teammate', label: 'Teammate', weight: 20, help: 'median qualifying gap to teammate' },
+  { key: 'c_quali', label: 'Qualifying vs car', weight: 35, help: 'Δ average qualifying position' },
+  { key: 'c_results', label: 'Results vs car', weight: 40, help: 'Δ points per race' },
+  { key: 'c_teammate', label: 'Teammate', weight: 25, help: 'median qualifying gap to teammate' },
 ] as const
 
 export type ComponentKey = (typeof COMPONENTS)[number]['key']

@@ -15,7 +15,7 @@ from sklearn.isotonic import IsotonicRegression
 from pipeline import db
 
 log = logging.getLogger("compute")
-RATING_WEIGHTS = {"c_quali": 0.25, "c_results": 0.30, "c_teammate": 0.20}  # keep in sync with web/src/rating.ts
+RATING_WEIGHTS = {"c_quali": 0.35, "c_results": 0.40, "c_teammate": 0.25}  # keep in sync with web/src/rating.ts
 MIN_STARTS = 5
 
 

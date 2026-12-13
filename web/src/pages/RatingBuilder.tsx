@@ -27,7 +27,7 @@ export default function RatingBuilder() {
             <span>{total ? Math.round((100 * weights[key]) / total) : 0}%</span>
           </label>
         ))}
-        <button className="toggle" onClick={() => setWeights(DEFAULT_WEIGHTS)}>Reset to 25 / 30 / 20</button>
+        <button className="toggle" onClick={() => setWeights(DEFAULT_WEIGHTS)}>Reset to 35 / 40 / 25</button>
       </div>
       <Loader state={drivers}>{() => {
         const rows = drivers.data!
