@@ -18,6 +18,7 @@ from pipeline import db
 log = logging.getLogger("compute")
 RATING_WEIGHTS = {"c_quali": 0.35, "c_results": 0.40, "c_teammate": 0.25}  # keep in sync with web/src/rating.ts
 MIN_STARTS = 5
+RATING_FLOOR = 60  # the season's lowest-rated driver; the best is 100 (game-style scale). Keep in sync with web/src/rating.ts
 
 
 def load(engine):
@@ -126,12 +127,12 @@ def driver_races(base, exp, season):
 
 
 def rate(comps: pd.DataFrame, weights=RATING_WEIGHTS) -> pd.Series:
-    """Weighted sum of z-scores across the season's drivers, rescaled to 0-100. Missing component = average."""
+    """Weighted sum of z-scores across the season's drivers, rescaled to RATING_FLOOR-100. Missing component = average."""
     c = comps[list(weights)]
     z = ((c - c.mean()) / c.std(ddof=0)).fillna(0)
     score = sum(w * z[k] for k, w in weights.items())
     span = score.max() - score.min()
-    return 100 * (score - score.min()) / span if span else score * 0 + 50
+    return RATING_FLOOR + (100 - RATING_FLOOR) * (score - score.min()) / span if span else score * 0 + (RATING_FLOOR + 100) / 2
 
 
 def driver_seasons(d, teams, drivers, season):

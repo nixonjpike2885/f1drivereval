@@ -83,7 +83,7 @@ def test_driver_seasons_and_rating():
     assert s.loc["s1", "quali_h2h_won"] == 4 and bool(s.loc["s1", "low_confidence"])  # 4 starts < 5
     assert s.loc["s1", "number"] == 1
     assert s.loc["s2", ["wins", "seconds", "thirds"]].tolist() == [0, 4, 0]
-    assert s["rating"].max() == 100 and s["rating"].min() == 0 and s["rating"].idxmax() == "s1"
+    assert s["rating"].max() == 100 and s["rating"].min() == 60 and s["rating"].idxmax() == "s1"
 
 
 def test_run_rebuilds_derived_tables_with_an_old_schema(tmp_path):
@@ -105,4 +105,4 @@ def test_run_rebuilds_derived_tables_with_an_old_schema(tmp_path):
 
 def test_rate_treats_missing_component_as_average():
     comps = pd.DataFrame({"c_quali": [1.0, 0.0, -1.0], "c_results": [1.0, 0.0, -1.0], "c_teammate": [np.nan] * 3})
-    assert rate(comps).tolist() == [100, 50, 0]
+    assert rate(comps).round(9).tolist() == [100, 80, 60]

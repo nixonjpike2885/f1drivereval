@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router'
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 import { type CarPace, type DriverRace, type DriverSeason, fmt, useApi } from '../api'
+import { careerRating } from '../rating'
 import { Delta, Loader, Medal, Swatch, Tip } from '../ui'
 
 type Metric = 'd_points' | 'd_quali'
@@ -15,14 +16,16 @@ type Row = DriverRace & { value: number | null; car: CarPace | undefined; teams:
 export default function Driver() {
   const { id = '', year = '' } = useParams()
   const summary = useApi<DriverSeason>(`/api/drivers/${id}?season=${year}`)
+  const seasons = useApi<DriverSeason[]>(`/api/drivers/${id}/seasons`)
   const races = useApi<DriverRace[]>(`/api/drivers/${id}/races?season=${year}`)
   const pace = useApi<CarPace[]>(`/api/seasons/${year}/car-pace`)
-  const all = { data: summary.data && races.data && pace.data ? true : undefined, loading: summary.loading || races.loading || pace.loading,
-    error: summary.error ?? races.error ?? pace.error }
-  return <Loader state={all}>{() => <DriverView d={summary.data!} races={races.data!} pace={pace.data!} />}</Loader>
+  const all = { data: summary.data && races.data && pace.data && seasons.data ? true : undefined,
+    loading: summary.loading || races.loading || pace.loading || seasons.loading,
+    error: summary.error ?? races.error ?? pace.error ?? seasons.error }
+  return <Loader state={all}>{() => <DriverView d={summary.data!} races={races.data!} pace={pace.data!} seasons={seasons.data!} />}</Loader>
 }
 
-function DriverView({ d, races, pace }: { d: DriverSeason; races: DriverRace[]; pace: CarPace[] }) {
+function DriverView({ d, races, pace, seasons }: { d: DriverSeason; races: DriverRace[]; pace: CarPace[]; seasons: DriverSeason[] }) {
   const [metric, setMetric] = useState<Metric>('d_points')
   const teamsIn = new Map<number, number>()
   pace.forEach((p) => teamsIn.set(p.race_id, Math.max(teamsIn.get(p.race_id) ?? 0, p.pace_rank ?? 0)))
@@ -41,9 +44,21 @@ function DriverView({ d, races, pace }: { d: DriverSeason; races: DriverRace[]; 
       </p>
       <div className="cards">
         <div className="card tile">
-          <div className="label">Rating (0–100, default weights)</div>
+          <div className="label">Rating (60–100, default weights)</div>
           <div className={`value ${d.low_confidence ? 'low' : ''}`}>{fmt(d.rating, 0)}</div>
           <div className="note"><Link to={`/season/${d.season}/rating`}>Change the weights</Link></div>
+        </div>
+        <div className="card tile">
+          <div className="label">Career rating (all seasons, weighted by starts)</div>
+          <div className="value">{fmt(careerRating(seasons), 0)}</div>
+          <div className="note">
+            {seasons.map((s, i) => (
+              <span key={s.season} className={s.low_confidence ? 'low' : ''}>
+                {i > 0 && ' · '}<Link to={`/driver/${s.driver_id}/${s.season}`}>{s.season}</Link> {fmt(s.rating, 0)}
+                {s.low_confidence && ` (${s.starts} starts)`}
+              </span>
+            ))}
+          </div>
         </div>
         <div className="card tile">
           <div className="label">Points vs car</div>

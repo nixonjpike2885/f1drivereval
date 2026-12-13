@@ -45,7 +45,7 @@ export default function About() {
           Each delta is actual minus expected, signed so that <strong>positive always means the driver beat the
           car</strong> (for positions, finishing higher than expected counts as positive). The rating z-scores three
           parts within the season (qualifying, results, teammate), weights them 35 / 40 / 25 (%) and rescales to
-          0–100. A rating only ranks drivers inside its own season.
+          60–100: the season's best driver gets 100 and its lowest-rated driver 60, game-style. A rating only ranks drivers inside its own season.
         </p>
       </div>
       <Loader state={exp}>{() => <Curves rows={exp.data!} year={year} />}</Loader>

@@ -7,7 +7,7 @@ import { Delta, DriverName, Loader, Medal } from '../ui'
 const gap = (v: number | null) => (v == null ? '–' : `${signed(v, 2)}%`)
 const ROWS: Array<[string, (d: DriverSeason) => ReactNode]> = [
   ['Team', (d) => d.team_name],
-  ['Rating (0–100 within its season)', (d) => fmt(d.rating, 0)],
+  ['Rating (60–100 within its season)', (d) => fmt(d.rating, 0)],
   ['Starts', (d) => d.starts],
   ['Average qualifying position', (d) => fmt(d.avg_quali)],
   ['   vs car', (d) => <Delta v={d.d_quali} />],

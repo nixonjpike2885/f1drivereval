@@ -89,6 +89,12 @@ def driver(driver_id: str, season: int) -> DriverSeason:
     return found[0]
 
 
+@app.get("/api/drivers/{driver_id}/seasons")
+def driver_seasons(driver_id: str) -> list[DriverSeason]:
+    ds = db.driver_season
+    return rows(select(ds).where(ds.c.driver_id == driver_id.lower()).order_by(ds.c.season))
+
+
 @app.get("/api/drivers/{driver_id}/races")
 def driver_races(driver_id: str, season: int) -> list[DriverRace]:
     dr = db.driver_race

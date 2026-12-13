@@ -16,7 +16,7 @@ export default function RatingBuilder() {
       <h1>{year} rating builder</h1>
       <p className="sub">
         Each part is turned into a z-score across this season's drivers, weighted, then scaled so the best driver is
-        100 and the worst 0. Move a slider and the ranking re-sorts.
+        100 and the worst 60. Move a slider and the ranking re-sorts.
       </p>
       <div className="card" style={{ marginBottom: 16 }}>
         {COMPONENTS.map(({ key, label, help }) => (

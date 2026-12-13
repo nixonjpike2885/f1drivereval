@@ -45,7 +45,7 @@ const columns = h.columns([
   }),
   h.accessor('team_name', { header: 'Team', sortFn: 'alphanumeric' }),
   num('starts', 'Starts', 'Races started'),
-  stat('rating', 'Rating', 'Combined rating 0–100 with default weights', (v) => fmt(v, 0)),
+  stat('rating', 'Rating', 'Combined rating 60–100 with default weights', (v) => fmt(v, 0)),
   num('avg_quali', 'Avg quali', 'Mean qualifying position', 1, false),
   delta('d_quali', 'Expected minus actual average qualifying position'),
   num('avg_grid', 'Avg grid', 'Mean grid position, penalties included', 1, false),
