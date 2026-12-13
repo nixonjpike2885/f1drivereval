@@ -3,7 +3,7 @@ from typing import Annotated
 
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel, create_model
-from sqlalchemy import func, select
+from sqlalchemy import Integer, case, cast, func, select
 
 from pipeline import db
 
@@ -15,6 +15,25 @@ def model(table, **extra):
     """Response model with one field per table column, so the schema lives in pipeline/db.py only."""
     fields = {c.name: (c.type.python_type | None, None) for c in table.columns}
     return create_model(table.name.title().replace("_", ""), **fields, **extra)
+
+
+# Renamed or sold teams -> the id they race under now, so a team page covers the whole outfit
+TEAM_LINEAGE = {
+    "toro_rosso": "rb", "alphatauri": "rb",
+    "mf1": "aston_martin", "spyker_mf1": "aston_martin", "spyker": "aston_martin", "force_india": "aston_martin",
+    "racing_point": "aston_martin",
+    "honda": "mercedes", "brawn": "mercedes",
+    "bmw_sauber": "audi", "sauber": "audi", "alfa": "audi",
+    "renault": "alpine", "lotus_f1": "alpine",
+    "lotus_racing": "caterham",
+    "virgin": "manor", "marussia": "manor",
+}
+
+
+def lineage(team_id: str) -> tuple[str, list[str]]:
+    """(current id, every id the outfit raced under)."""
+    head = TEAM_LINEAGE.get(team_id, team_id)
+    return head, [head, *(k for k, v in TEAM_LINEAGE.items() if v == head)]
 
 
 DriverSeason = model(db.driver_season)
@@ -110,26 +129,41 @@ def all_driver_seasons() -> list[DriverSeason]:
 
 @app.get("/api/teams")
 def teams() -> list[TeamSummary]:
-    """Every team, under its latest name and colour."""
+    """Every outfit under its current id, latest name and colour."""
     out = {}
     for r in rows(select(db.teams).order_by(db.teams.c.season)):
-        first = out.get(r["team_id"], {}).get("first", r["season"])
-        out[r["team_id"]] = {**r, "first": first, "last": r["season"]}
+        head = lineage(r["team_id"])[0]
+        first = out.get(head, {}).get("first", r["season"])
+        out[head] = {**r, "team_id": head, "first": first, "last": r["season"]}
     return sorted(out.values(), key=lambda t: t["name"])
 
 
 @app.get("/api/teams/{team_id}")
 def team(team_id: str) -> TeamHistory:
-    t, cp, ds = db.teams, db.car_pace, db.driver_season
-    names = rows(select(t).where(t.c.team_id == team_id).order_by(t.c.season))
-    if not names:
+    """A whole outfit (any of its ids works), its pace per season, and each driver's stint with it."""
+    t, cp, ds, dr = db.teams, db.car_pace, db.driver_season, db.driver_race
+    head, ids = lineage(team_id)
+    by_season = {r["season"]: r for r in rows(select(t).where(t.c.team_id.in_(ids)).order_by(t.c.season))}  # last name wins
+    if not by_season:
         raise HTTPException(404, f"No team {team_id!r}")
     pace = {r["season"]: r["avg"] for r in rows(
-        select(cp.c.season, func.avg(cp.c.pace_rank).label("avg")).where(cp.c.team_id == team_id).group_by(cp.c.season))}
+        select(cp.c.season, func.avg(cp.c.pace_rank).label("avg")).where(cp.c.team_id.in_(ids)).group_by(cp.c.season))}
     field = {r["season"]: r["n"] for r in rows(select(cp.c.season, func.max(cp.c.pace_rank).label("n")).group_by(cp.c.season))}
-    seasons = [TeamSeason(**r, avg_pace_rank=pace.get(r["season"]), field=field.get(r["season"])) for r in names]
-    drivers = rows(select(ds).where(ds.c.team_id == team_id).order_by(ds.c.season, ds.c.starts.desc()))
-    return TeamHistory(**names[-1], first=names[0]["season"], last=names[-1]["season"], seasons=seasons, drivers=drivers)
+    seasons = [TeamSeason(**r, avg_pace_rank=pace.get(s), field=field.get(s)) for s, r in by_season.items()]
+    # a driver who switched mid-season counts here for the races they drove for this team
+    place = lambda n: func.sum(case((dr.c.finish_pos == n, 1), else_=0))
+    stints = rows(select(dr.c.season, dr.c.driver_id, func.sum(cast(dr.c.started, Integer)).label("starts"),
+                         place(1).label("wins"), place(2).label("seconds"), place(3).label("thirds"),
+                         func.sum(cast(dr.c.pole, Integer)).label("poles"), func.sum(dr.c.d_points).label("d_points"))
+                  .where(dr.c.team_id.in_(ids)).group_by(dr.c.season, dr.c.driver_id))
+    full = {(r["season"], r["driver_id"]): r for r in rows(
+        select(ds).where(ds.c.driver_id.in_({s["driver_id"] for s in stints}), ds.c.season.in_({s["season"] for s in stints})))}
+    drivers = [{**full[s["season"], s["driver_id"]], **s, "podiums": s["wins"] + s["seconds"] + s["thirds"], "team_id": head,
+                "team_name": by_season[s["season"]]["name"], "colour": by_season[s["season"]]["colour"]}
+               for s in stints if s["starts"] and (s["season"], s["driver_id"]) in full]
+    drivers.sort(key=lambda d: (d["season"], -d["starts"]))
+    last = by_season[max(by_season)]
+    return TeamHistory(**{**last, "team_id": head}, first=min(by_season), last=max(by_season), seasons=seasons, drivers=drivers)
 
 
 @app.get("/api/drivers/{driver_id}")

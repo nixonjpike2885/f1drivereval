@@ -50,8 +50,8 @@ function TeamView({ t }: { t: TeamHistory }) {
 
       <h2>Who got the most out of it</h2>
       <p className="sub">
-        Each driver's rating in the seasons they spent here, weighted by starts. Under {MIN_CAREER_STARTS} starts: listed
-        last, unranked.
+        Each driver's season ratings, weighted by the races they drove for this team (a mid-season move counts only the
+        races here). Medals and poles are for this team only. Under {MIN_CAREER_STARTS} starts: listed last, unranked.
       </p>
       <div className="table-wrap" style={{ marginBottom: 24 }}>
         <table>

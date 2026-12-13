@@ -46,5 +46,7 @@ cd web && npm test && npm run typecheck
 - Seasons from 2006 (Q1/Q2/Q3 qualifying); 2003-05 one-lap race-fuel qualifying would break car pace.
 - `race_id = season * 100 + round`; `driver_id` = lowercase three-letter code; clashes (Michael vs Mick Schumacher)
   go in `DRIVER_ID_OVERRIDES` in `pipeline/ingest.py`, and ingest refuses a clash it doesn't know.
+- Team pages join renamed teams (Toro Rosso -> RB etc.) through `TEAM_LINEAGE` in `api/main.py`; add new
+  renames there.
 - Rating weights live in two places: `RATING_WEIGHTS` in `pipeline/compute.py` and `COMPONENTS` in `web/src/rating.ts`.
 - Cast numpy ints to `int` before using them in SQL filters (SQLite binds numpy int64 as a blob).
