@@ -34,9 +34,9 @@ test('career rating weights each season by starts and skips unrated ones', () =>
 test('leaderboard ranks drivers with enough starts first, then the rest', () => {
   const s = (driver_id: string, season: number, rating: number, starts: number, wins = 0) =>
     ({ driver_id, season, rating, starts, wins, seconds: 0, thirds: 0, poles: 0, low_confidence: starts < 5 }) as DriverSeason
-  const got = careers([s('ham', 2025, 80, 22, 1), s('ham', 2026, 90, 22, 2), s('sub', 2026, 99, 3), s('nor', 2026, 85, 22)])
+  const got = careers([s('ham', 2025, 80, 30, 1), s('ham', 2026, 90, 30, 2), s('sub', 2026, 99, 3), s('nor', 2026, 85, 55)])
   expect(got.map((c) => [c.latest.driver_id, c.starts, c.rating, c.wins])).toEqual([
-    ['ham', 44, 85, 3], ['nor', 22, 85, 0], ['sub', 3, 99, 0],
+    ['ham', 60, 85, 3], ['nor', 55, 85, 0], ['sub', 3, 99, 0],
   ])
   expect(got[0].best?.season).toBe(2026)
   expect(got[2].best).toBeUndefined()

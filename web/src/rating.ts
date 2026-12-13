@@ -22,7 +22,7 @@ export function careerRating(seasons: Array<{ rating: number | null; starts: num
 }
 
 /** Fewer career starts than this and a driver is listed on the leaderboard but not ranked. */
-export const MIN_CAREER_STARTS = 20
+export const MIN_CAREER_STARTS = 5
 
 export interface Career {
   latest: DriverSeason; first: number; seasons: number; starts: number

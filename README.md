@@ -63,6 +63,21 @@ cd web && npm run dev
 
 Open http://localhost:5173.
 
+## Keep it up to date
+
+`scripts/update.sh` pulls this season's results and recomputes the ratings. To run it every Monday at 09:00 on a
+Mac (or at the next wake, if it was asleep):
+
+```bash
+./scripts/install-weekly-update.sh
+```
+
+The log is at `~/Library/Logs/f1drivereval-update.log`. To remove it:
+
+```bash
+launchctl bootout gui/$(id -u)/com.f1drivereval.update && rm ~/Library/LaunchAgents/com.f1drivereval.update.plist
+```
+
 ## Tests
 
 ```bash

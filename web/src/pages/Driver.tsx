@@ -37,29 +37,26 @@ function DriverView({ d, races, pace, seasons }: { d: DriverSeason; races: Drive
 
   return (
     <>
-      <h1><Swatch colour={d.colour} />{d.full_name}</h1>
-      <p className="sub">
-        {d.team_name} · {d.season} · {d.starts} starts · Grand Prix P1 ×{d.wins}, P2 ×{d.seconds}, P3 ×{d.thirds}
-        {d.low_confidence && <span className="badge">low confidence: under 5 starts</span>}
-      </p>
+      <div className="driver-head">
+        <div>
+          <h1><Swatch colour={d.colour} />{d.full_name}</h1>
+          <p className="sub">
+            {d.team_name} · {d.season} · {d.starts} starts · Grand Prix P1 ×{d.wins}, P2 ×{d.seconds}, P3 ×{d.thirds}
+            {d.low_confidence && <span className="badge">low confidence: under 5 starts</span>}
+          </p>
+        </div>
+        <div className="head-rating" title="60–100: the season's best driver gets 100, its lowest-rated 60">
+          <div className="label">{d.season} rating</div>
+          <div className={`big ${d.low_confidence ? 'low' : ''}`}>{fmt(d.rating, 0)}</div>
+          <Link className="small" to={`/season/${d.season}/rating`}>Change the weights</Link>
+        </div>
+        <div className="head-rating" title="Each season's rating, weighted by starts">
+          <div className="label">Career rating</div>
+          <div className="big">{fmt(careerRating(seasons), 0)}</div>
+          <span className="small">{seasons.length} {seasons.length === 1 ? 'season' : 'seasons'}, by starts</span>
+        </div>
+      </div>
       <div className="cards">
-        <div className="card tile">
-          <div className="label">Rating (60–100, default weights)</div>
-          <div className={`value ${d.low_confidence ? 'low' : ''}`}>{fmt(d.rating, 0)}</div>
-          <div className="note"><Link to={`/season/${d.season}/rating`}>Change the weights</Link></div>
-        </div>
-        <div className="card tile">
-          <div className="label">Career rating (all seasons, weighted by starts)</div>
-          <div className="value">{fmt(careerRating(seasons), 0)}</div>
-          <div className="note">
-            {seasons.map((s, i) => (
-              <span key={s.season} className={s.low_confidence ? 'low' : ''}>
-                {i > 0 && ' · '}<Link to={`/driver/${s.driver_id}/${s.season}`}>{s.season}</Link> {fmt(s.rating, 0)}
-                {s.low_confidence && ` (${s.starts} starts)`}
-              </span>
-            ))}
-          </div>
-        </div>
         <div className="card tile">
           <div className="label">Points vs car</div>
           <div className="value"><Delta v={d.d_points} digits={0} /></div>
