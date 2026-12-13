@@ -1,6 +1,6 @@
 # F1 driver eval
 
-Rates every Formula 1 driver against the car they drove, season by season (2018 onwards). A driver who
+Rates every Formula 1 driver against the car they drove, season by season (2006 onwards, the current qualifying format). A driver who
 finishes 6th in the 4th-fastest car did better than one who finishes 4th in the fastest, and the ratings
 here reflect that.
 
@@ -28,6 +28,7 @@ the full details and caveats.
 - **Teammate battles:** head-to-head in qualifying and races.
 - **Rating builder:** move the weights and watch the ranking re-sort.
 - **Driver page:** season and career ratings, race-by-race table and charts.
+- **All-time:** every driver ranked by career rating, with best season and career medals.
 - **Compare:** any driver-seasons side by side.
 
 ## Run it locally
@@ -42,11 +43,12 @@ cd web && npm install && cd ..
 Load results (from the [Jolpica](https://github.com/jolpica/jolpica-f1) F1 API) and compute the ratings:
 
 ```bash
-uv run python -m pipeline.ingest --season 2018 2019 2020 2021 2022 2023 2024 2025 2026
+uv run python -m pipeline.ingest --season $(seq 2026 -1 2006)
 uv run python -m pipeline.compute
 ```
 
-Jolpica allows about 200 calls an hour and a season takes about a dozen, so a full load is fine in one go.
+Jolpica allows about 200 calls an hour and a season takes about a dozen, so a full load runs into the limit; ingest
+waits and retries on its own, so just leave it running.
 Responses are cached in `cache/`. Rerun `compute` after pulling new code.
 
 Then start the API and the site, each in its own terminal:

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 import { type DriverSeason, useApi, useSeason } from '../api'
-import { COMPONENTS, DEFAULT_WEIGHTS, rate, type Weights } from '../rating'
+import { COMPONENTS, DEFAULT_WEIGHTS, rate, RATING_FLOOR, type Weights } from '../rating'
 import { Delta, DriverName, Loader } from '../ui'
 
 const DIGITS = { c_quali: 2, c_results: 2, c_teammate: 3 }
@@ -53,7 +53,7 @@ export default function RatingBuilder() {
                     <td className="left">{d.team_name}</td>
                     <td className="left">
                       <span className="bar-track"><span className={`bar-fill ${d.low_confidence ? 'low' : ''}`}
-                        style={{ display: 'block', width: `${r}%` }} /></span>{' '}
+                        style={{ display: 'block', width: `${(100 * (r - RATING_FLOOR)) / (100 - RATING_FLOOR)}%` }} /></span>{' '}
                       {Math.round(r)}
                     </td>
                     {COMPONENTS.map((c) => <td key={c.key}><Delta v={d[c.key]} digits={DIGITS[c.key]} /></td>)}

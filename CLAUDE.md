@@ -43,6 +43,8 @@ cd web && npm test && npm run typecheck
   falls back to FastF1's HTTP cache in `cache/` when Jolpica answers 429.
 - Since 2023 Jolpica only reports "Retired", so most DNFs then are `dnf_cause = other` (counted, flagged).
 - Deltas are signed so positive = driver beat the car, everywhere.
-- `race_id = season * 100 + round`; `driver_id` = lowercase three-letter code.
+- Seasons from 2006 (Q1/Q2/Q3 qualifying); 2003-05 one-lap race-fuel qualifying would break car pace.
+- `race_id = season * 100 + round`; `driver_id` = lowercase three-letter code; clashes (Michael vs Mick Schumacher)
+  go in `DRIVER_ID_OVERRIDES` in `pipeline/ingest.py`, and ingest refuses a clash it doesn't know.
 - Rating weights live in two places: `RATING_WEIGHTS` in `pipeline/compute.py` and `COMPONENTS` in `web/src/rating.ts`.
 - Cast numpy ints to `int` before using them in SQL filters (SQLite binds numpy int64 as a blob).

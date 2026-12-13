@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta
 
 import pandas as pd
+import pytest
 
 from pipeline import ingest
 from pipeline.ingest import build_results, dnf_cause
@@ -39,6 +40,14 @@ def test_build_results():
     assert e.loc["pia", "quali_pos"] == 1 and pd.isna(e.loc["nor", "quali_pos"])
     q = rows["quali_laps"].iloc[0]
     assert q["driver_id"] == "pia" and q["q1"] == 80.5 and pd.isna(q["q3"])
+
+
+def test_build_results_refuses_two_drivers_on_one_id():
+    a, b = result("nor", "1", "Finished", 1, 25.0, 1), result("nor", "2", "Finished", 2, 18.0, 2)
+    b["Driver"] = {**b["Driver"], "driverId": "someone_else"}
+    race = {"round": 1, "raceName": "GP", "Circuit": {"circuitName": "T"}, "date": datetime(2026, 4, 5), "Results": [a, b]}
+    with pytest.raises(ValueError, match="both map to 'nor'"):
+        build_results(2026, {1: race}, {}, {})
 
 
 class Page(list):

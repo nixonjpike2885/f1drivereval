@@ -32,7 +32,14 @@ TEAM_COLOURS = {
     "sauber": "#01c00e", "audi": "#8e1b2b", "cadillac": "#2b2b2b", "alphatauri": "#2b4562",
     "toro_rosso": "#469bff", "alfa": "#900000", "renault": "#d4b800", "racing_point": "#f596c8",
     "force_india": "#ff80c7",
+    # 2006-2017 teams
+    "toyota": "#f0f0f0", "honda": "#c8c8c8", "brawn": "#d6f000", "bmw_sauber": "#6e8fb8", "super_aguri": "#d9534f",
+    "midland": "#9e6b2f", "mf1": "#9e6b2f", "spyker": "#9e6b2f", "spyker_mf1": "#9e6b2f",
+    "lotus_racing": "#1e6b3a", "team_lotus": "#1e6b3a", "caterham": "#0d5c2c", "lotus_f1": "#c9a227",
+    "virgin": "#8c1c13", "marussia": "#6b0f1a", "manor": "#3466b0", "hrt": "#a6936b",
 }
+# Ergast driverId -> driver_id where two drivers share a three-letter code; the more recent driver keeps it
+DRIVER_ID_OVERRIDES = {"michael_schumacher": "mis", "albers": "abe", "doornbos": "dor", "haryanto": "hry", "vergne": "jev"}
 ergast = Ergast(result_type="raw", auto_cast=True, limit=100)
 
 
@@ -66,7 +73,7 @@ def _secs(td):
 
 
 def build_results(season: int, race_res: dict, quali_res: dict, sprint_res: dict) -> dict[str, pd.DataFrame]:
-    races, drivers, teams, entries, quali = [], {}, {}, [], []
+    races, drivers, teams, entries, quali, ergast_ids = [], {}, {}, [], [], {}
     for rnd, race in sorted(race_res.items()):
         rid = season * 100 + rnd
         races.append(dict(race_id=rid, season=season, round=rnd, name=race["raceName"],
@@ -77,7 +84,9 @@ def build_results(season: int, race_res: dict, quali_res: dict, sprint_res: dict
         field = len(race["Results"])
         for res in race["Results"]:
             d, team = res["Driver"], res["Constructor"]["constructorId"]
-            did = (d.get("code") or d["driverId"][:3]).lower()
+            did = DRIVER_ID_OVERRIDES.get(d["driverId"]) or (d.get("code") or d["driverId"][:3]).lower()
+            if ergast_ids.setdefault(did, d["driverId"]) != d["driverId"]:
+                raise ValueError(f"{d['driverId']} and {ergast_ids[did]} both map to {did!r}: add DRIVER_ID_OVERRIDES")
             drivers[did] = dict(driver_id=did, code=did.upper(), full_name=f"{d['givenName']} {d['familyName']}",
                                 nationality=d.get("nationality"))
             teams[team] = dict(team_id=team, season=season, name=res["Constructor"]["name"],
@@ -103,6 +112,10 @@ def build_results(season: int, race_res: dict, quali_res: dict, sprint_res: dict
 
 def write_results(engine, season: int, rows: dict[str, pd.DataFrame]):
     rids = rows["races"]["race_id"].tolist()
+    known = dict(pd.read_sql(db.drivers.select(), engine)[["driver_id", "full_name"]].values)
+    for did, name in rows["drivers"][["driver_id", "full_name"]].values:
+        if known.get(did, name) != name:  # another driver, from another season, already has this id
+            raise ValueError(f"{name} and {known[did]} both map to {did!r}: add DRIVER_ID_OVERRIDES")
     with engine.begin() as conn:
         db.replace_rows(conn, db.drivers, rows["drivers"], db.drivers.c.driver_id.in_(rows["drivers"]["driver_id"].tolist()))
         db.replace_rows(conn, db.teams, rows["teams"],
