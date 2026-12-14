@@ -44,10 +44,14 @@ export interface CarPace {
   quali_gap_pct: N; pace_rank: N
 }
 
-export interface Expectation {
-  season: number; pace_rank: number; exp_quali_pos: N; exp_finish_pos: N; exp_points: N
-  p_podium: N; p_win: N; p_pole: N; fit_seasons: string
+/** A point on a rival curve: chance a rival is ahead, by how much faster their car was (adv_pct; < 0 = slower). */
+export interface RivalCurve { season: number; adv_pct: number; p_quali_ahead: N; p_finish_ahead: N; fit_seasons: string }
+
+export interface ExpectedByRank {
+  pace_rank: number; exp_quali_pos: N; exp_finish_pos: N; exp_points: N; p_podium: N; p_win: N; p_pole: N
 }
+
+export interface Expectations { curve: RivalCurve[]; by_rank: ExpectedByRank[] }
 
 /** Fetch JSON; while a new URL loads, the previous data stays (pages dim it instead of flashing). */
 export function useApi<T>(url: string | null) {

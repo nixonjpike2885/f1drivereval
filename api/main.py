@@ -39,6 +39,8 @@ def lineage(team_id: str) -> tuple[str, list[str]]:
 DriverSeason = model(db.driver_season)
 DriverRace = model(db.driver_race)
 Expectation = model(db.expectations)
+EXPECTED = ["exp_quali_pos", "exp_finish_pos", "exp_points", "p_podium", "p_win", "p_pole"]
+ExpectedByRank = create_model("ExpectedByRank", pace_rank=(int, ...), **{c: (float | None, None) for c in EXPECTED})
 CarPace = model(db.car_pace, round=(int, ...), race_name=(str, ...))
 TeammatePair = model(db.teammates, team_name=(str | None, None), colour=(str | None, None))
 
@@ -65,6 +67,11 @@ class TeamSeason(BaseModel):
     colour: str
     avg_pace_rank: float | None
     field: int | None  # how many cars were ranked that season
+
+
+class Expectations(BaseModel):
+    curve: list[Expectation]  # chance a rival is ahead, by how much faster their car was
+    by_rank: list[ExpectedByRank]  # the season's average expectations per car pace rank
 
 
 class TeamHistory(TeamSummary):
@@ -200,9 +207,11 @@ def compare(d: Annotated[list[str], Query(min_length=2, max_length=3, descriptio
 
 
 @app.get("/api/expectations")
-def expectations(season: int | None = None) -> list[Expectation]:
-    """Expected values by pace rank, fitted with `season` left out (default: latest season)."""
-    ex = db.expectations
+def expectations(season: int | None = None) -> Expectations:
+    """Rival curves fitted with `season` left out, and that season's average expectations per pace rank (default: latest)."""
+    ex, dr = db.expectations, db.driver_race
     if season is None:
         season = rows(select(func.max(ex.c.season).label("s")))[0]["s"]
-    return rows(select(ex).where(ex.c.season == season).order_by(ex.c.pace_rank))
+    by_rank = select(dr.c.pace_rank, *(func.avg(dr.c[c]).label(c) for c in EXPECTED)).where(
+        dr.c.season == season, dr.c.pace_rank.is_not(None)).group_by(dr.c.pace_rank).order_by(dr.c.pace_rank)
+    return Expectations(curve=rows(select(ex).where(ex.c.season == season).order_by(ex.c.adv_pct)), by_rank=rows(by_rank))

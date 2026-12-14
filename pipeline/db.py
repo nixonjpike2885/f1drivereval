@@ -43,9 +43,9 @@ car_pace = Table(
     "car_pace", metadata, *_key(RACE, ("team_id", String)), Column("season", Integer),
     Column("quali_gap_pct", Float), Column("pace_rank", Integer),
 )
-expectations = Table(  # one curve per rated season, fitted with that season left out
-    "expectations", metadata, *_key(SEASON, ("pace_rank", Integer)),
-    *_cols(Float, "exp_quali_pos exp_finish_pos exp_points p_podium p_win p_pole"), Column("fit_seasons", String),
+expectations = Table(  # rival curves per rated season, fitted with that season left out (see compute.fit_expectations)
+    "expectations", metadata, *_key(SEASON, ("adv_pct", Float)),  # adv_pct: how much faster the rival's car was
+    *_cols(Float, "p_quali_ahead p_finish_ahead"), Column("fit_seasons", String),
 )
 driver_race = Table(
     "driver_race", metadata, *_key(RACE, DRIVER),

@@ -28,6 +28,22 @@ def test_api(tmp_path, monkeypatch):
     assert client.get("/api/teams/ferrari").status_code == 404
 
 
+def test_expectations_give_curves_and_per_rank_averages(tmp_path, monkeypatch):
+    engine = db.get_engine(tmp_path / "test.db")
+    with engine.begin() as conn:
+        db.replace_rows(conn, db.expectations, pd.DataFrame([
+            {"season": 2026, "adv_pct": a, "p_quali_ahead": p, "p_finish_ahead": p, "fit_seasons": "2025"}
+            for a, p in ((0.5, 0.8), (-0.5, 0.2))]))
+        db.replace_rows(conn, db.driver_race, pd.concat([
+            row(db.driver_race, race_id=202601, driver_id=d, season=2026, pace_rank=1, exp_points=pts)
+            for d, pts in (("ver", 20.0), ("had", 10.0))]))
+    monkeypatch.setattr(api, "engine", engine)
+    got = TestClient(api.app).get("/api/expectations").json()
+    assert [c["adv_pct"] for c in got["curve"]] == [-0.5, 0.5]
+    assert got["by_rank"] == [{"pace_rank": 1, "exp_quali_pos": None, "exp_finish_pos": None, "exp_points": 15.0,
+                               "p_podium": None, "p_win": None, "p_pole": None}]
+
+
 def test_team_history_joins_renamed_teams_and_mid_season_switches(tmp_path, monkeypatch):
     engine = db.get_engine(tmp_path / "test.db")
     with engine.begin() as conn:

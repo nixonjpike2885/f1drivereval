@@ -45,7 +45,7 @@ function DriverView({ d, races, pace, seasons }: { d: DriverSeason; races: Drive
             {d.low_confidence && <span className="badge">low confidence: under 5 starts</span>}
           </p>
         </div>
-        <div className="head-rating" title="60–100: the season's best driver gets 100, its lowest-rated 60">
+        <div className="head-rating" title="60–100: the season's best regular gets 100, its lowest-rated 60. Under 5 starts can rate below 60">
           <div className="label">{d.season} rating</div>
           <div className={`big ${d.low_confidence ? 'low' : ''}`}>{fmt(d.rating, 0)}</div>
           <Link className="small" to={`/season/${d.season}/rating`}>Change the weights</Link>
@@ -88,7 +88,7 @@ function DriverView({ d, races, pace, seasons }: { d: DriverSeason; races: Drive
             <LineChart data={seasons} margin={{ top: 12, right: 16, bottom: 0, left: 0 }}>
               <CartesianGrid stroke="var(--grid)" vertical={false} />
               <XAxis dataKey="season" tick={tick} stroke="var(--axis)" />
-              <YAxis domain={[RATING_FLOOR, 100]} tick={tick} stroke="var(--axis)" width={40} />
+              <YAxis domain={[(min: number) => Math.min(RATING_FLOOR, Math.floor(min / 10) * 10), 100]} tick={tick} stroke="var(--axis)" width={40} />
               <Tooltip cursor={{ stroke: 'var(--axis)' }} content={({ active, payload }) => {
                 const s = payload?.[0]?.payload as DriverSeason | undefined
                 return active && s ? <Tip title={`${s.season} · ${s.team_name}`} rows={[

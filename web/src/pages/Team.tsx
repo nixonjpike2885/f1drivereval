@@ -2,7 +2,7 @@ import { Link, useParams } from 'react-router'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 import { fmt, type TeamHistory, useApi } from '../api'
-import { careers, MIN_CAREER_STARTS } from '../rating'
+import { careers, MIN_STARTS } from '../rating'
 import { Delta, DriverName, Loader, Medal, Swatch, Tip } from '../ui'
 
 export default function Team() {
@@ -51,7 +51,7 @@ function TeamView({ t }: { t: TeamHistory }) {
       <h2>Who got the most out of it</h2>
       <p className="sub">
         Each driver's season ratings, weighted by the races they drove for this team (a mid-season move counts only the
-        races here). Medals and poles are for this team only. Under {MIN_CAREER_STARTS} starts: listed last, unranked.
+        races here). Medals and poles are for this team only. Under {MIN_STARTS} starts: listed last, unranked.
       </p>
       <div className="table-wrap" style={{ marginBottom: 24 }}>
         <table>
@@ -63,7 +63,7 @@ function TeamView({ t }: { t: TeamHistory }) {
           </thead>
           <tbody>
             {careers(t.drivers).map((c, i) => {
-              const ranked = c.starts >= MIN_CAREER_STARTS
+              const ranked = c.starts >= MIN_STARTS
               return (
                 <tr key={c.latest.driver_id} className={ranked ? '' : 'low'}>
                   <td>{ranked ? i + 1 : ''}</td>

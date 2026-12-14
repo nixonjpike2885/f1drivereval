@@ -6,15 +6,16 @@ here reflect that.
 
 ## How it works
 
-1. **Car pace.** For each race, the team's faster driver's best qualifying lap, as a gap to the fastest car.
-   That ranks the cars.
-2. **Expected result.** For each car rank, the typical qualifying position, finishing position and points,
-   learned from the other seasons in the data.
+1. **Car pace.** For each race, the team's faster driver's qualifying laps, as a gap to the fastest car. Cars
+   are only compared in a session both ran, so a rubbered-in or drying track doesn't skew it. That ranks the cars.
+2. **Expected result.** From the other seasons: how often a rival finishes ahead, by how much faster their car
+   was. Summed over the field, that gives the expected qualifying position, finish, points, podiums, wins and
+   poles, so a car well clear of the rest expects more than one only just ahead.
 3. **Over / under.** What the driver actually did minus what the car was expected to do. Positive means the
    driver beat the car.
 4. **Rating.** Three parts: qualifying vs car (35%), results vs car (40%) and the qualifying gap to the
    teammate (25%). They are combined per season and scaled so the season's best driver gets 100 and the
-   lowest-rated gets 60. A career rating is the starts-weighted mean of a driver's season ratings.
+   lowest-rated regular gets 60 (drivers with fewer than 5 starts don't set the scale and can fall below). A career rating is the starts-weighted mean of a driver's season ratings.
 
 Ratings rank drivers within one season; they are not a fixed skill score across years. It uses race results
 only (no lap data), so race pace is judged through results, not lap times. The in-app Methodology page has

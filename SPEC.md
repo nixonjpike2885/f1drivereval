@@ -51,7 +51,7 @@ python -m pipeline.compute                        # derived stats + expectations
 
 1. **Ingest:** for each round, store race, qualifying and sprint results, including Q1/Q2/Q3 times.
 2. **Car pace:** compute each team's pace per race (see Car pace method).
-3. **Expectations:** fit the expected-value tables from all ingested seasons.
+3. **Expectations:** fit the rival curves and expected values from all ingested seasons.
 4. **Derived stats:** raw stats, teammate head-to-heads, actual vs expected deltas.
 
 Each step is idempotent: re-running a round replaces its rows, never duplicates them.
@@ -68,7 +68,7 @@ One SQLite file (`data/f1.db`), accessed through SQLAlchemy. Raw tables are fill
 | `entries` | race\_id, driver\_id | team\_id, quali\_pos, grid, finish\_pos, status, points, classified, dnf\_cause (driver / mechanical / other / none) | Raw |
 | `quali_laps` | race\_id, driver\_id | best Q1, Q2, Q3 time (s) | Raw |
 | `car_pace` | race\_id, team\_id | quali\_gap\_pct, pace\_rank | Derived |
-| `expectations` | pace\_rank | exp\_quali\_pos, exp\_finish\_pos, exp\_points, p\_podium, p\_win | Derived |
+| `expectations` | season, adv\_pct | p\_quali\_ahead, p\_finish\_ahead (rival curves) | Derived |
 | `driver_race` | race\_id, driver\_id | expected and actual values, deltas, teammate gaps | Derived |
 | `driver_season` | season, driver\_id | all raw stats, all deltas, head-to-head counts | Derived |
 
@@ -96,27 +96,31 @@ Teammate head-to-heads use only races both drivers started in the same car:
 
 ## Car pace and expected-value method
 
-Each car gets a pace rank for every race; the rank sets what a driver in that car should achieve, learned from past seasons.
+Each car gets a pace gap to the fastest car for every race; the gaps to every other car set what a driver in that car should achieve, learned from past seasons.
 
-**Step 1: team pace per race.** Use the team's faster driver, so a weak teammate does not drag the car down.
+**Step 1: team pace per race.** A team's lap in a session is its faster driver's, so a weak teammate does not drag the car down. Two teams are only compared in a session both ran, so a lap on a rubbered-in or drying track is never set against one from earlier:
+
+- teams in the last session: gap to the fastest lap there
+- a team knocked out earlier: gap to the slowest team that went through, in the session both ran, plus that team's own gap
 
 ```latex
-\text{quali\_gap}_t = 100 \cdot \frac{\min_{d \in t} q_d - q_{\text{pole}}}{q_{\text{pole}}}
+\text{quali\_gap}_t = \text{quali\_gap}_b + 100 \cdot \frac{q_{t,s} - q_{b,s}}{q_{b,s}}
 ```
 
-Here q is a driver's best qualifying lap of the weekend. Sort teams by quali\_gap to get pace\_rank 1 to N. Race pace is judged only through results.
+Here s is team t's last session and b the slowest team that went further. This keeps knockout order. Q3 ran on race fuel until 2009, so for those seasons it is left out. Sort teams by quali\_gap to get pace\_rank 1 to N. Race pace is judged only through results.
 
-**Step 2: expected values per pace rank.** Over all ingested seasons, group every driver-race by its car's pace\_rank and average the outcomes:
+**Step 2: expected values.** Fitted on every season but the one being rated, so a driver's own results do not set their own expectations:
 
-- expected qualifying position, finish position and points
-- probability of a podium, a win and a pole
+1. Rival curves: for every pair of drivers in a race, how often the rival qualified (or finished) ahead, by how much faster the rival's car was. The finish curve uses drivers who were classified with no breakdown.
+2. Expected position = 1 + the sum of those chances over that race's field. A car far clear of the rest expects more than one only just ahead.
+3. Points, podium, win and pole chances: per pace rank (6th and slower pooled), what drivers scored by that expected number ahead. Ranking first keeps each rank right on average; the number then splits a clear-fastest car from a narrowly-fastest one.
 
-Smooth each curve with isotonic regression so expected results never improve as the car gets slower. Leave the season being rated out of the fit, so a driver's own results do not set their own expectations.
+Every curve is isotonic, so expected results never improve as a car gets slower. Against the earlier rank-only curves this predicts every outcome better on held-out seasons (points, positions, podiums, wins and poles).
 
 **Step 3: deltas.** Every stat gets an expected value: summed over races for counts (points, podiums, wins), averaged for positions. Delta is signed so that positive always means overperformance.
 
 ```latex
-\Delta_{\text{points}} = \sum_r (\text{points}_r - E[\text{points} \mid \text{rank}_r]) \qquad \Delta_{\text{quali}} = \overline{E[\text{qpos}]} - \overline{\text{qpos}}
+\Delta_{\text{points}} = \sum_r (\text{points}_r - E[\text{points} \mid \text{car}_r]) \qquad \Delta_{\text{quali}} = \overline{E[\text{qpos}]} - \overline{\text{qpos}}
 ```
 
 ## Combined driver rating
@@ -129,7 +133,7 @@ The rating is a weighted sum of three standardised components; the user sets the
 | Results vs car | Δ points per race | 40% |
 | Teammate | Median qualifying gap to teammate (%) | 25% |
 
-Each component is turned into a z-score across that season's drivers, so different units can be added. Rating = sum of weight × z, rescaled so the season's best driver gets 100 and the lowest-rated 60. Drivers with fewer than 5 starts show the rating in grey, marked as low confidence.
+Each component is turned into a z-score across that season's drivers, so different units can be added. Rating = sum of weight × z, rescaled so the season's best driver gets 100 and the lowest-rated regular 60. Regulars (5+ starts; early in a season, the most so far) set the z-score mean, spread and that scale, so a stand-in's one bad weekend cannot set the floor; drivers with fewer than 5 starts can rate below 60 and show in grey, marked as low confidence.
 
 The frontend recalculates the rating from the components when sliders move, so no new API call is needed.
 
@@ -151,7 +155,7 @@ FastAPI, read-only, JSON. Pydantic models define every response, so FastAPI's bu
 | `GET /api/drivers/{id}/races?season={year}` | Race-by-race expected vs actual | Driver page |
 | `GET /api/drivers/{id}/seasons` | All of a driver's seasons | Career rating and rating-by-season chart |
 | `GET /api/compare?d=ver:2026&d=nor:2026` | Side-by-side stats for 2–3 driver-seasons | Compare page |
-| `GET /api/expectations` | The expected-value curves by pace rank | Methodology panel |
+| `GET /api/expectations?season={year}` | Rival curves, and the season's average expectations per pace rank | Methodology panel |
 
 ## Frontend pages
 
@@ -163,7 +167,7 @@ React + Vite + TypeScript, Recharts for charts, TanStack Table for tables, React
 4. **Teammate battles** (`/season/:year/teammates`): one card per team with quali and race head-to-head scores and median gaps.
 5. **Rating builder** (`/season/:year/rating`): three weight sliders and a ranking that re-sorts live.
 6. **Compare** (`/compare`): pick 2–3 driver-seasons from any year; stats and deltas side by side.
-7. **Methodology** (`/about`): the expected-value curves and the caveats below, so users know what the numbers mean.
+7. **Methodology** (`/about`): the rival curves, expectations by pace rank and the caveats below, so users know what the numbers mean.
 8. **All-time** (`/leaderboard`): every driver by career rating (season ratings weighted by starts; under 5 starts unranked), sortable by seasons, starts, medals or poles.
 9. **Team page** (`/team/:id`): car pace rank by season, drivers ranked by their rating at the team, season-by-season table. Renamed teams are one page; mid-season moves count for each team.
 

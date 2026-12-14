@@ -4,9 +4,9 @@ import type { DriverSeason } from './api'
 import { careerRating, careers, DEFAULT_WEIGHTS, rate } from './rating'
 
 const rows = [
-  { c_quali: 1, c_results: 1, c_teammate: null },
-  { c_quali: 0, c_results: 0, c_teammate: null },
-  { c_quali: -1, c_results: -1, c_teammate: null },
+  { c_quali: 1, c_results: 1, c_teammate: null, starts: 10 },
+  { c_quali: 0, c_results: 0, c_teammate: null, starts: 10 },
+  { c_quali: -1, c_results: -1, c_teammate: null, starts: 10 },
 ]
 
 test('matches the pipeline: missing or flat components count as average, result spans 60-100', () => {
@@ -14,10 +14,17 @@ test('matches the pipeline: missing or flat components count as average, result 
   expect(rate(rows, DEFAULT_WEIGHTS).map((r) => Math.round(r * 1e9) / 1e9)).toEqual([100, 80, 60])
 })
 
+test('a stand-in does not set the scale and can rate below 60', () => {
+  // same case as test_rate_scale_is_set_by_regulars in tests/test_compute.py
+  const got = rate([...rows, { c_quali: -3, c_results: -3, c_teammate: null, starts: 1 }], DEFAULT_WEIGHTS)
+  expect(got.slice(0, 3).map((r) => Math.round(r * 1e9) / 1e9)).toEqual([100, 80, 60])
+  expect(Math.round(got[3] * 1e9) / 1e9).toBe(20)
+})
+
 test('weights re-rank drivers and only their ratio matters', () => {
   const two = [
-    { c_quali: 2, c_results: -1, c_teammate: 0 },
-    { c_quali: -2, c_results: 1, c_teammate: 0 },
+    { c_quali: 2, c_results: -1, c_teammate: 0, starts: 10 },
+    { c_quali: -2, c_results: 1, c_teammate: 0, starts: 10 },
   ]
   expect(rate(two, { c_quali: 100, c_results: 0, c_teammate: 0 })).toEqual([100, 60])
   expect(rate(two, { c_quali: 0, c_results: 30, c_teammate: 0 })).toEqual([60, 100])

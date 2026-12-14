@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 
 import { type DriverSeason, fmt, useApi } from '../api'
-import { type Career, careers, MIN_CAREER_STARTS } from '../rating'
+import { type Career, careers, MIN_STARTS } from '../rating'
 import { DriverName, Loader, Medal } from '../ui'
 
 // rating keeps careers()'s order (enough starts first); the rest sort every driver, highest first
@@ -27,7 +27,7 @@ export default function Leaderboard() {
     <>
       <h1>All-time leaderboard</h1>
       <p className="sub">
-        Career rating = each season's rating, weighted by starts. Drivers with fewer than {MIN_CAREER_STARTS} starts are
+        Career rating = each season's rating, weighted by starts. Drivers with fewer than {MIN_STARTS} starts are
         listed at the bottom, unranked. A season's rating ranks a driver against that year's grid, so this shows how
         high each driver usually stood, not a fixed skill score. Click a header to sort.
       </p>
@@ -47,7 +47,7 @@ export default function Leaderboard() {
               </thead>
               <tbody>
                 {rows.map((c, i) => {
-                  const ranked = c.starts >= MIN_CAREER_STARTS
+                  const ranked = c.starts >= MIN_STARTS
                   return (
                     <tr key={c.latest.driver_id} className={ranked ? '' : 'low'}>
                       <td>{ranked || by ? i + 1 : ''}</td>

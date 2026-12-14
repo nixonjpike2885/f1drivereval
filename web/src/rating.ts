@@ -7,7 +7,7 @@ export const COMPONENTS = [
   { key: 'c_teammate', label: 'Teammate', weight: 25, help: 'median qualifying gap to teammate' },
 ] as const
 
-/** The season's lowest-rated driver gets this, the best 100 (game-style scale). Same as RATING_FLOOR in compute.py. */
+/** The season's lowest-rated regular gets this, the best 100 (game-style scale). Same as RATING_FLOOR in compute.py. */
 export const RATING_FLOOR = 60
 
 export type ComponentKey = (typeof COMPONENTS)[number]['key']
@@ -21,8 +21,9 @@ export function careerRating(seasons: Array<{ rating: number | null; starts: num
   return starts ? rated.reduce((a, s) => a + s.rating! * s.starts, 0) / starts : null
 }
 
-/** Fewer career starts than this and a driver is listed on the leaderboard but not ranked. */
-export const MIN_CAREER_STARTS = 5
+/** Fewer starts than this is too few to judge: unranked on the leaderboard, and left out when a season's rating
+ * scale is set. Same as MIN_STARTS in compute.py. */
+export const MIN_STARTS = 5
 
 export interface Career {
   latest: DriverSeason; first: number; seasons: number; starts: number
@@ -43,21 +44,27 @@ export function careers(rows: DriverSeason[]): Career[] {
       rating: careerRating(ss), best: rated.reduce<DriverSeason | undefined>((b, s) => (!b || s.rating! > b.rating! ? s : b), undefined),
     }
   })
-  const key = (c: Career) => (c.starts >= MIN_CAREER_STARTS ? 1000 : 0) + (c.rating ?? 0)
+  const key = (c: Career) => (c.starts >= MIN_STARTS ? 1000 : 0) + (c.rating ?? 0)
   return out.sort((a, b) => key(b) - key(a))
 }
 
-/** z-score each component across the season's drivers (missing = average), weighted sum, rescaled to RATING_FLOOR–100. */
-export function rate(rows: Array<Record<ComponentKey, number | null>>, weights: Weights): number[] {
+/**
+ * z-score each component (missing = average), weighted sum, rescaled so the season's regulars span RATING_FLOOR–100.
+ * Regulars (MIN_STARTS or more starts; early in a season, the most so far) set the mean, spread and scale, so a
+ * stand-in's one bad weekend can't set the floor: stand-ins can land outside. Same as rate() in compute.py.
+ */
+export function rate(rows: Array<Record<ComponentKey, number | null> & { starts: number }>, weights: Weights): number[] {
+  const need = Math.min(MIN_STARTS, Math.max(...rows.map((r) => r.starts)))
+  const regular = rows.map((r) => r.starts >= need)
   const z = {} as Record<ComponentKey, number[]>
   for (const { key } of COMPONENTS) {
-    const vals = rows.map((r) => r[key]).filter((v): v is number => v != null)
+    const vals = rows.filter((r, i) => regular[i] && r[key] != null).map((r) => r[key]!)
     const mean = vals.reduce((a, b) => a + b, 0) / vals.length
     const sd = Math.sqrt(vals.reduce((a, b) => a + (b - mean) ** 2, 0) / vals.length)
     z[key] = rows.map((r) => (r[key] == null || !sd ? 0 : (r[key]! - mean) / sd))
   }
   const score = rows.map((_, i) => COMPONENTS.reduce((s, { key }) => s + weights[key] * z[key][i], 0))
-  const lo = Math.min(...score)
-  const hi = Math.max(...score)
+  const lo = Math.min(...score.filter((_, i) => regular[i]))
+  const hi = Math.max(...score.filter((_, i) => regular[i]))
   return score.map((s) => (hi > lo ? RATING_FLOOR + ((100 - RATING_FLOOR) * (s - lo)) / (hi - lo) : (RATING_FLOOR + 100) / 2))
 }
