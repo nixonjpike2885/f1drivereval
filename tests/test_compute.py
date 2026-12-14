@@ -6,7 +6,7 @@ from sqlalchemy import text
 
 from pipeline import db
 from pipeline.compute import (add_teammates, build_base, car_pace, driver_pace, driver_races, driver_seasons,
-                              fit_expectations, rate, rivals, run, teammate_pairs)
+                              driver_skill, fit_expectations, rate, rivals, run, teammate_pairs)
 
 POINTS = [25, 18, 15, 12]
 
@@ -63,6 +63,32 @@ def test_car_pace_is_not_thrown_by_a_track_that_dries_out():
     # c only ran in the wet Q1: timed against b there, not against a's dry Q2 lap (which would make it 13.75% slower)
     assert list(cp.sort_values("pace_rank").index) == ["a", "b", "c"]
     assert cp.loc["c", "quali_gap_pct"] == pytest.approx(0.5 + 100 * 0.5 / 90.5)
+
+
+def quali_dp(laps):
+    """Qualifying-only driver-races, five a season: {season: [(team, driver, Q1 lap), ...]}."""
+    return pd.DataFrame([dict(race_id=yr * 100 + r, season=yr, team_id=team, driver_id=d, q1=lap, q2=np.nan, q3=np.nan,
+                              quali_pos=i, finish_pos=i, classified=True, started=True, dnf_cause="none")
+                         for yr, rows in laps.items() for r in range(1, 6) for i, (team, d, lap) in enumerate(rows, 1)])
+
+
+def test_a_stars_gap_is_put_on_the_star_when_the_teammate_matches_others_elsewhere():
+    dp = quali_dp({2022: [("y", "v", 80.0), ("y", "u", 80.0)], 2023: [("x", "s", 80.0), ("x", "v", 80.4)],
+                   2024: [("x", "s", 80.0), ("x", "t", 80.4)], 2025: [("y", "t", 80.0), ("y", "u", 80.0)]})
+    skill = driver_skill(dp)
+    # 2024 comes from the other seasons only: s was 0.5% quicker than v, who matched u, whom t matched
+    assert skill[(2024, "s")] - skill[(2024, "t")] == pytest.approx(-0.5, abs=0.05)
+    assert skill[(2024, "t")] == pytest.approx(skill[(2025, "u")], abs=0.05)
+
+
+def test_car_pace_corrects_the_faster_drivers_lap_by_their_pace():
+    dp = pd.DataFrame({"race_id": 1, "season": 2024, "team_id": ["a", "a", "b"], "driver_id": ["star", "mate", "avg"],
+                       "q1": [80.0, 80.2, 80.2], "q2": np.nan, "q3": np.nan})
+    cp = car_pace(dp, pd.Series({(2024, "star"): -0.5, (2024, "mate"): 0.3})).set_index("team_id")
+    # an average driver would have been 0.5% slower than the star in car a (80.4), so car b was quicker. The mate's
+    # corrected lap (80.2 * 0.997) doesn't count: they beat their usual level, which says nothing about the car
+    assert list(cp.sort_values("pace_rank").index) == ["b", "a"]
+    assert cp.loc["a", "quali_gap_pct"] == pytest.approx(100 * (80.0 * 1.005 - 80.2) / 80.2)
 
 
 def test_race_fuel_q3_is_left_out():

@@ -21,6 +21,8 @@ MIN_STARTS = 5  # fewer: low confidence, and left out when setting the season's 
 RATING_FLOOR = 60  # the season's lowest-rated regular; the best is 100 (game-style scale). Keep in sync with web/src/rating.ts
 SESSIONS = ["q1", "q2", "q3"]
 RACE_FUEL_Q3_UNTIL = 2009  # refuelling was banned from 2010, so Q3 has been low-fuel since
+SKILL_SMOOTH = 10  # how firmly a driver's pace is tied to their previous season's (per square root of years apart)
+SKILL_PRIOR = 0.3  # pull towards an average driver: sets the scale's zero and keeps rarely-seen drivers near average
 POOLED_RANK = 6  # pace ranks from here down share one points / podium / win / pole curve
 ADV_GRID = np.round(np.arange(-3, 3.001, 0.1), 1)  # rival car advantages (%) the stored curves are shown at
 
@@ -41,9 +43,54 @@ def driver_pace(entries, quali):
     return df
 
 
-def car_pace(dp):
-    """Team pace per race as a % gap to the fastest car; a team's lap in a session is its faster driver's (spec step 1)."""
-    t = dp.groupby(["race_id", "team_id"], as_index=False)[SESSIONS].min()
+def driver_skill(dp):
+    """Each driver-season's qualifying pace against an average driver, in % (negative = faster), from teammate gaps.
+
+    Teammates share a car, so their gap is all driver, and drivers moving teams link every pairing into one scale:
+    if Albon matches his Williams teammates, his gap to Verstappen says Verstappen is fast, not that Albon is slow.
+    Least squares over each pairing's median gap per season (weighted by races), with every driver's pace tied to
+    their previous season's. A season's values are fitted without that season's own gaps, so no driver's season sets
+    their own car's pace; a driver seen in one season only stays average.
+    """
+    t = add_teammates(dp)
+    g = (t[t["driver_id"] < t["teammate_id"]].groupby(["season", "driver_id", "teammate_id"], as_index=False)
+         .agg(gap=("tm_quali_gap_pct", "median"), n=("tm_quali_gap_pct", "count")))
+    g = g[(g["n"] > 0) & (g["gap"].abs() < 3)]  # a median gap past 3% is a freak (a wet lap, a crash), not pace
+    mates = g[["season", "teammate_id"]].set_axis(["season", "driver_id"], axis=1)
+    ds = pd.concat([g[["season", "driver_id"]], mates]).drop_duplicates().sort_values(["driver_id", "season"])
+    col = pd.Series(np.arange(len(ds)), index=pd.MultiIndex.from_frame(ds))
+    me = col.reindex(pd.MultiIndex.from_frame(g[["season", "driver_id"]])).to_numpy()
+    mate = col.reindex(pd.MultiIndex.from_frame(mates)).to_numpy()
+    nxt = np.flatnonzero(ds["driver_id"].eq(ds["driver_id"].shift()).to_numpy())  # a driver's next season raced
+    years = ds["season"].to_numpy()[nxt] - ds["season"].to_numpy()[nxt - 1]
+    k, n_obs, n_link = len(ds), len(g), len(nxt)
+    m, w, link = np.zeros((n_obs + n_link + k, k)), np.sqrt(g["n"].clip(upper=25).to_numpy()), SKILL_SMOOTH / np.sqrt(years)
+    m[np.arange(n_obs), me] = w
+    m[np.arange(n_obs), mate] = -w
+    m[n_obs + np.arange(n_link), nxt] = link
+    m[n_obs + np.arange(n_link), nxt - 1] = -link
+    m[n_obs + n_link + np.arange(k), np.arange(k)] = SKILL_PRIOR
+    y = np.concatenate([w * g["gap"].to_numpy(), np.zeros(n_link + k)])
+    out = pd.Series(np.nan, index=col.index, name="skill")
+    for season in ds["season"].unique():
+        keep = np.concatenate([g["season"].to_numpy() != season, np.ones(n_link + k, bool)])
+        here = (ds["season"] == season).to_numpy()
+        out.iloc[np.flatnonzero(here)] = np.linalg.lstsq(m[keep], y[keep], rcond=None)[0][here]
+    return out
+
+
+def car_pace(dp, skill=None):
+    """Team pace per race as a % gap to the fastest car, as an average driver would have driven it (spec step 1).
+
+    A team's lap in a session is its faster driver's, corrected by that driver's pace (driver_skill): an average
+    driver in Verstappen's car would have been slower than him. (Not the better of both corrected laps: a teammate
+    beating their usual level would then set the car's pace and count against the other driver.)
+    """
+    s = 0 if skill is None else skill.reindex(pd.MultiIndex.from_frame(dp[["season", "driver_id"]])).fillna(0).to_numpy()
+    t = dp[["race_id", "team_id"]].drop_duplicates()
+    for q in SESSIONS:
+        faster = dp[dp[q].notna()].assign(lap=dp[q] * (1 - s / 100)).sort_values(q).drop_duplicates(["race_id", "team_id"])
+        t = t.merge(faster[["race_id", "team_id", "lap"]].rename(columns={"lap": q}), on=["race_id", "team_id"], how="left")
     gaps = [chain_gaps(times) for _, times in t.groupby("race_id")[SESSIONS]]  # apply() turns one race into columns
     t["quali_gap_pct"] = pd.concat(gaps) if gaps else np.nan
     t["pace_rank"] = t.groupby("race_id")["quali_gap_pct"].rank(method="first").astype("Int64")
@@ -55,7 +102,8 @@ def chain_gaps(times):
     """Gaps for one race, comparing teams only in a session both ran, so the track and weather are the same.
 
     Teams in the last session are timed against each other there. A team knocked out earlier is timed against the
-    slowest team that went through, in the session both ran, on top of that team's own gap. Knockout order is kept.
+    slowest team that went through, in the session both ran, on top of that team's own gap. On uncorrected laps that
+    keeps knockout order.
     """
     ran = times.notna()
     last = ran.iloc[:, ::-1].idxmax(axis=1).where(ran.any(axis=1))  # each team's last session with a lap
@@ -250,7 +298,7 @@ DERIVED = (db.car_pace, db.expectations, db.driver_race, db.driver_season, db.te
 def run(engine):
     entries, quali, teams, drivers = load(engine)
     dp = driver_pace(entries, quali)
-    cp = car_pace(dp)
+    cp = car_pace(dp, driver_skill(dp))
     base = build_base(dp, cp)
     pairs = rivals(base)
     db.metadata.drop_all(engine, tables=DERIVED)

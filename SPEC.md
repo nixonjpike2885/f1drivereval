@@ -98,7 +98,7 @@ Teammate head-to-heads use only races both drivers started in the same car:
 
 Each car gets a pace gap to the fastest car for every race; the gaps to every other car set what a driver in that car should achieve, learned from past seasons.
 
-**Step 1: team pace per race.** A team's lap in a session is its faster driver's, so a weak teammate does not drag the car down. Two teams are only compared in a session both ran, so a lap on a rubbered-in or drying track is never set against one from earlier:
+**Step 1: team pace per race.** A team's lap in a session is its faster driver's, so a weak teammate does not drag the car down, corrected to what an average driver would have done (below). Two teams are only compared in a session both ran, so a lap on a rubbered-in or drying track is never set against one from earlier:
 
 - teams in the last session: gap to the fastest lap there
 - a team knocked out earlier: gap to the slowest team that went through, in the session both ran, plus that team's own gap
@@ -107,7 +107,9 @@ Each car gets a pace gap to the fastest car for every race; the gaps to every ot
 \text{quali\_gap}_t = \text{quali\_gap}_b + 100 \cdot \frac{q_{t,s} - q_{b,s}}{q_{b,s}}
 ```
 
-Here s is team t's last session and b the slowest team that went further. This keeps knockout order. Q3 ran on race fuel until 2009, so for those seasons it is left out. Sort teams by quali\_gap to get pace\_rank 1 to N. Race pace is judged only through results.
+Here s is team t's last session and b the slowest team that went further. Q3 ran on race fuel until 2009, so for those seasons it is left out. Sort teams by quali\_gap to get pace\_rank 1 to N. Race pace is judged only through results.
+
+**Driver correction.** Without it a star makes the car look faster and the teammate is measured against the star (Verstappen's teammates rated last in 6 of 8 seasons, while rating mid-field or better elsewhere). Each driver-season gets a pace against an average driver, in %, by least squares over every pairing's median teammate gap per season (weighted by races), each driver's pace tied to their previous season's (more loosely across gap years) and pulled slightly towards average. Drivers moving teams link everyone into one scale. A season's values are fitted without that season's gaps, so no driver's own season sets their car's pace; a driver seen in one season only counts as average. The faster driver's lap is scaled by (1 - pace / 100) before the comparison above. Checks: hiding each season's teammate gaps, the other seasons predict which teammate is faster 77% of the time; ratings of drivers who change teams correlate 0.43 season to season, up from 0.18.
 
 **Step 2: expected values.** Fitted on every season but the one being rated, so a driver's own results do not set their own expectations:
 
@@ -175,7 +177,7 @@ A search box in the header finds any driver or team by name.
 
 ## Edge cases and caveats
 
-The biggest limit is circularity: car pace is measured through the drivers, so a great driver makes their car look faster and their teammate look worse. Using the team's faster driver reduces this but cannot remove it; the Methodology page must say so.
+The biggest limit is circularity: car pace is measured through the drivers. The driver correction stops a star's teammate being judged against the star, but teammate gaps cannot tell a great driver from a car that only suits one driver; the Methodology page must say so.
 
 **Results handling:**
 

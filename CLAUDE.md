@@ -40,8 +40,9 @@ cd web && npm test && npm run typecheck
 ## Things to know
 
 - Results only, on purpose: no F1 TV account, so SPEC.md's lap-based parts (race pace, clean laps, wet flags)
-  are not built. Car pace = the team's faster driver's quali laps, teams compared in the last session both ran
-  (`chain_gaps`); expectations come from rival curves summed over the field; the rating has three parts.
+  are not built. Car pace = the team's faster driver's quali laps, corrected to an average driver by
+  `driver_skill` (career teammate gaps, each season fitted without itself), teams compared in the last session both
+  ran (`chain_gaps`); expectations come from rival curves summed over the field; the rating has three parts.
 - Rate limits: Jolpica allows ~200 calls/hour; a season is about a dozen calls. Ingest retries with backoff and
   falls back to FastF1's HTTP cache in `cache/` when Jolpica answers 429.
 - Since 2023 Jolpica only reports "Retired", so most DNFs then are `dnf_cause = other` (counted, flagged).

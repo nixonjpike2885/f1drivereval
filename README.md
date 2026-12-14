@@ -7,7 +7,9 @@ here reflect that.
 ## How it works
 
 1. **Car pace.** For each race, the team's faster driver's qualifying laps, as a gap to the fastest car. Cars
-   are only compared in a session both ran, so a rubbered-in or drying track doesn't skew it. That ranks the cars.
+   are only compared in a session both ran, so a rubbered-in or drying track doesn't skew it. The lap is corrected
+   to what an average driver would have done, using each driver's gaps to teammates across their career, so a
+   star's teammate isn't measured against the star. That ranks the cars.
 2. **Expected result.** From the other seasons: how often a rival finishes ahead, by how much faster their car
    was. Summed over the field, that gives the expected qualifying position, finish, points, podiums, wins and
    poles, so a car well clear of the rest expects more than one only just ahead.

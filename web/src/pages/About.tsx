@@ -42,6 +42,13 @@ export default function About() {
           car's own gap. Until 2009 Q3 was run on race fuel, so for those years it is left out. Pace rank 1 is the
           fastest car that weekend.
         </p>
+        <p>
+          The faster driver's lap is then corrected for that driver, to what an average driver would have done in the
+          car: otherwise a star's teammate is measured against the star. Each driver's pace comes from their gaps to
+          teammates across their whole career, and drivers moving teams link everyone into one scale: if Albon matches
+          his Williams teammates, his gap to Verstappen says Verstappen is fast, not that Albon is slow. A season's
+          correction comes from the driver's other seasons, so nobody's own season sets their car's pace.
+        </p>
         <h2>2. What should that car score?</h2>
         <p>
           From every other season comes a curve of how often a rival qualified or finished ahead, by how much faster
@@ -67,10 +74,9 @@ export default function About() {
       <div className="prose">
         <h2>Caveats</h2>
         <p>
-          <strong>Circularity.</strong> Car pace is measured through the drivers, so a great qualifier makes their
-          car look faster, which shrinks their own qualifying delta and makes their teammate look worse. Using the
-          faster driver of the pair reduces this but cannot remove it: treat a dominant driver's delta as a floor,
-          and lean on the teammate battles.
+          <strong>Circularity.</strong> Car pace is measured through the drivers. Correcting each lap for its driver
+          stops a star's teammate being judged against the star, but teammate gaps can't tell a great driver from a
+          car that only suits one driver, and a driver seen in one season only counts as average.
         </p>
         <p>
           <strong>Saturday pace only.</strong> A car that is stronger in races than in qualifying (or weaker) gets
